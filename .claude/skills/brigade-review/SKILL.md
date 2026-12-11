@@ -23,7 +23,7 @@ The review never commits. "The change" is the working tree against the point whe
 
 ## Each round
 
-Rounds 1 to 3 can fix. Round 1 fixes blockers and should-fix findings; rounds 2 and 3 fix blockers only (the judge applies this).
+Rounds 1 to 3 can fix; the judge decides what each round fixes (`judge.md`, step 5).
 
 1. **Lenses.** Start every chosen lens at once: one message, one Agent call per lens, `subagent_type: general-purpose`. Never use `fork`, which would carry over the writer's context. The prompt is exactly the lens prompt below. Add no summary of the change, no reasoning and no reassurance.
 2. **Judge.** Start a fresh `general-purpose` agent with the judge prompt below. Paste the lens reports and the earlier judge decisions verbatim: don't filter, merge or reword them.
@@ -36,7 +36,7 @@ Rounds 1 to 3 can fix. Round 1 fixes blockers and should-fix findings; rounds 2 
    - If it fixed something and either sent a finding to the owner or was round 3, run one review-only round, then stop.
    - Otherwise run the next round on the whole branch. Its reviewers see the fixes along with everything else.
 
-**Review-only round:** fresh lenses and judge with `Round: review-only`. Nothing is fixed; any blocker or should-fix finding goes to the owner. The loop always ends with a review that fixes nothing.
+**Review-only round:** fresh lenses and judge with `Round: review-only`. The judge fixes nothing in it (`judge.md`, step 5), so the loop always ends with a review that fixes nothing.
 
 ### Lens prompt
 
@@ -92,6 +92,7 @@ Use the last judge's pre-merge questions. A round with zero findings is reported
 - **Fresh agents with none of the writer's reasoning.** A reviewer from the writer's session shares its blind spots (ADR-0001). The writer passes only file paths, the ticket number and the round, so nothing it believes about the change reaches the reviewers.
 - **Lenses read the repo, not just a diff.** They run in the repo with the branch checked out and must read whole files and what depends on them. The diff only tells them where to start.
 - **The review never commits.** The diff covers the working tree, committed or not, so it always matches the files on disk. The fixes stay uncommitted, and the owner decides when to commit them. The report's judge IDs map each fix to its finding, so the review needs no commit per round.
+- **One editor at a time.** Nothing else may edit files while a review runs, because the lenses read the live working tree.
 - **Three levels set by harm, not a 1–5 severity scale.** AI reviewers calibrate a 1–5 scale poorly, and the middle becomes a dumping ground. Blocker, should fix and note are each defined by what goes wrong.
 - **No final AI review on the PR in GitHub Actions.** The owner is the independent reviewer here. Revisit if a PR reaches the owner without a real loop report, or a bad change gets through the loop.
 - **Not "reject fixes more complex than the risk."** That rule would drop real blockers whenever their fix is big. Instead, harm decides *whether* to fix, and complexity decides *how* and *where*: a blocker with a large fix goes to the owner instead of being dropped or forced into this PR.

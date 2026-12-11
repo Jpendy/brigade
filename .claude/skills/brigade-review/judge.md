@@ -21,7 +21,7 @@ Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and
    | **Should fix** | Fix now, in round 1 only. Rejected if the fix is a guard for a state that can't happen | Rejected |
    | **Note** | Note | Note |
 
-   - **Rounds 2 and 3:** only blockers are fixed. A should-fix finding is listed as deferred. That includes blockers the previous round's fixes introduced: a problem in code a fix added is a new finding, judged normally.
+   - **Rounds 2 and 3:** only blockers are fixed, including blockers the previous round's fixes introduced (a problem in code a fix added is a new finding, judged normally). A should-fix finding is listed as deferred.
    - **Review-only round:** nothing is fixed. Every blocker and should-fix finding goes to the owner.
    - **Guardrails:** weakening or simplifying a guardrail is never a fix in the loop. A finding whose only fix would do that goes to the owner.
 6. **Earlier decisions.** A finding rejected or deferred in an earlier round stays that way. It comes back only if new evidence makes it a blocker.
