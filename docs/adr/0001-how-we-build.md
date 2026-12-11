@@ -27,7 +27,7 @@ Each piece of work follows the same flow:
 
 1. **Ticket.** Claude drafts the goal, acceptance criteria, out-of-scope items and the tier (below). The owner edits and approves it.
 2. **Design note,** for non-trivial tickets only. Claude proposes the options, a pick and the reasons. The owner pushes back, and both agree before any code is written.
-3. **Build,** on a branch, in small commits. Every piece of code has one tier, set on the ticket:
+3. **Build,** on a branch, in small commits. One ticket, one PR, one concern: small enough that the owner can read and understand every line. Every piece of code has one tier, set on the ticket:
 
    | Tier | Who writes it | Review depth | Typical contents |
    |---|---|---|---|
@@ -105,3 +105,7 @@ Mocking the database is avoided because mocked database tests tend to pass while
 **Revisit**
 
 The process is expected to change as we learn. Changes go in a new ADR that supersedes this one, or as a dated amendment below.
+
+## Amendments
+
+- **2026-12-11:** Step 3 now states the PR scope rule: one ticket, one PR, one concern, small enough to read and understand every line. It was implied before (small commits, small diffs) but never stated for the PR itself.
