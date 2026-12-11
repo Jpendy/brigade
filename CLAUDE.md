@@ -20,25 +20,9 @@ The plan, every pattern's rating and the tooling order are in `docs/roadmap.md`.
   - AWS EKS via Terraform: ephemeral, built for a session and destroyed after
   - The app depends only on Kubernetes, the S3 API and Postgres. Only the infra layer differs per cloud. Images are multi-arch (arm64 + amd64).
 
-## How we work (decided 2026-12-11, will be adjusted as we go)
-Like a job: Claude writes most of the code for speed, and the owner must understand all of it well enough to defend any line in an interview.
-1. **Ticket:** Claude drafts the goal, acceptance criteria, out-of-scope items and the tier (below). The owner edits and approves it.
-2. **Design note** (non-trivial tickets only): Claude proposes the options, a pick and the reasons. The owner pushes back, and both agree before any code is written.
-3. **Build** on a branch, in small commits. Each piece of code has one tier:
-   - **Learn:** the owner types it (or sketches an approach and compares it with Claude's). This covers the first instance of each pattern, plus ledger and money logic. Reviewed line by line.
-   - **Own:** Claude writes it, the owner reviews every line. Business logic, handlers, SQL, tests.
-   - **Trust:** Claude writes it, the owner skims with Claude's walkthrough. Config, CI YAML, generated code, Dockerfiles, Helm.
-4. **PR description:** what changed and why, the non-obvious parts, **what Claude is unsure about**, and how it was tested.
-5. **Review:** first a fresh AI reviewer that didn't write the code, then the owner. Before merging, Claude asks the owner 2–3 pointed questions about the change; any the owner can't answer get discussed before merging.
-6. **Merge:** only the owner merges, never Claude.
-- **Learning-debt list:** Trust-tier pieces the owner skimmed without fully understanding go on a private list (outside the repo), to be worked through later.
-
-## Guardrail and test layers (decided 2026-12-11)
-- **One config per check, run at every speed:** editor/language server → Claude hooks → git hooks → CI. The local layers exist to make feedback fast. **Only CI enforces**, and branch protection requires CI to pass before merging to main.
-- **Layers:** types and linters, architecture tests (enforced import rules between packages, from the first commit), generated code at the database boundary (sqlc), contract checks at each boundary, unit / integration / e2e tests, supply-chain checks (dependency and secret scanning, pinned Actions, signed images), and production as the last layer (SLOs, alerts, canary, feature flags, rollback).
-- **Tests:** test each behavior at the lowest level that can catch it. Higher levels cover only what lower ones can't (wiring, real infrastructure, contracts between services). Integration tests use real Postgres via testcontainers rather than a mocked database. Only a few e2e tests, for critical journeys like placing an order.
-- **Guardrails protect themselves:** CODEOWNERS on guardrail config, suppressions (`//nolint`, skipped tests) rejected unless they give a reason, mutation testing to catch tests that check nothing.
-- Each tool arrives in the roadmap phase that needs it.
+## Decision records
+ADRs live in `docs/adr/` and are the source of truth for how we work and why. Read the relevant ADR before acting; don't restate ADR content here.
+- **ADR-0001, how we build:** Claude writes most of the code, and the owner must understand all of it. Every ticket gets a tier (Learn / Own / Trust). PRs say what Claude is unsure about. A fresh AI review comes first, then pre-merge questions for the owner, and only the owner merges. Guardrails use one config per check at every speed, and only CI enforces. Each behavior is tested at the lowest level that can catch it.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the core and the outposts, and a TypeScript GraphQL BFF.
