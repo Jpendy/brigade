@@ -19,7 +19,7 @@ The review never commits. "The change" is the working tree against the point whe
 
 1. Know the ticket number, from the session or the branch name. If neither gives it, ask the owner.
 2. Record the starting size: `git diff --merge-base <base> --shortstat`.
-3. Choose the lenses from `git diff --merge-base <base> --name-only` and the untracked files. If any changed file is program code (Go, TypeScript, SQL, proto, GraphQL schema, shell or PowerShell scripts), run all four. If the change is only docs and config (Markdown, YAML, JSON, TOML, Dockerfiles and the like), run only rules and simplicity.
+3. Choose the lenses from `git diff --merge-base <base> --name-only` and the untracked files. If any changed file is program code (Go, TypeScript, SQL, proto, GraphQL schema, shell or PowerShell scripts) or a GitHub Actions workflow (`.github/workflows/`, which runs commands and handles secrets), run all four. If the change is only docs and config (Markdown, YAML, JSON, TOML, Dockerfiles and the like), run only rules and simplicity.
 
 ## Fix once: the review pass
 
