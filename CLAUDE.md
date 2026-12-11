@@ -33,6 +33,10 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - Review the Core/Stretch/Skip ratings as each phase comes up.
 - git init, the GitHub repo and the license.
 
+## Sessions and where facts live
+- **Start of a session:** check the open issues on the board, then read the one in progress, comments included.
+- **Each fact has one home.** Issues are logs: a ticket's scope, plus decisions made while working on it, posted as comments when they're made. Closed issues are history and never updated. A decision that outlives its ticket moves into the repo in the same PR, next to what it governs (ADR, skill file, code comment), and the issue comment links to it.
+
 ## Working rules
 - Check with the owner before any install or system change.
 - Explain unfamiliar infra/AWS pieces when they come up; the owner asked for help filling gaps.
