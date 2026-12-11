@@ -22,7 +22,7 @@ The plan, every pattern's rating and the tooling order are in `docs/roadmap.md`.
 
 ## Decision records
 ADRs live in `docs/adr/` and are the source of truth for how we work and why. Read the relevant ADR before acting; don't restate ADR content here.
-- **ADR-0001, how we build:** Claude writes most of the code, and the owner must understand all of it. Every ticket gets a tier (Learn / Own / Trust). PRs say what Claude is unsure about. A fresh AI review comes first, then pre-merge questions for the owner, and only the owner merges. Guardrails use one config per check at every speed, and only CI enforces. Each behavior is tested at the lowest level that can catch it.
+- **ADR-0001, how we build:** Claude writes most of the code, and the owner decides and can defend every design choice; only Learn-tier code is reviewed line by line. Every ticket gets a tier (Learn / Own / Trust). PRs say what Claude is unsure about. A fresh AI review comes first, then pre-merge questions for the owner, and only the owner merges. Guardrails use one config per check at every speed, and only CI enforces. Each behavior is tested at the lowest level that can catch it.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the core and the outposts, and a TypeScript GraphQL BFF.

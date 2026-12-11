@@ -9,7 +9,7 @@
 Brigade is built by one engineer working with an AI coding agent (Claude). Two goals pull against each other:
 
 1. **Speed.** If the owner types every line, the project moves too slowly to cover the roadmap.
-2. **Understanding and reliability.** The project is a public showcase. The owner has to be able to defend any line in an interview, and the system has to stay correct as it grows.
+2. **Understanding and reliability.** The project is a public showcase. The owner has to be able to defend the design and every decision in an interview, and the system has to stay correct as it grows.
 
 This is the same tension most teams now face: AI writes much of the code, the business wants to ship quickly, and the product still has to be reliable. Two observations shape the decision:
 
@@ -27,16 +27,16 @@ Each piece of work follows the same flow:
 
 1. **Ticket.** Claude drafts the goal, acceptance criteria, out-of-scope items and the tier (below). The owner edits and approves it.
 2. **Design note,** for non-trivial tickets only. Claude proposes the options, a pick and the reasons. The owner pushes back, and both agree before any code is written.
-3. **Build,** on a branch, in small commits. One ticket, one PR, one concern: small enough that the owner can read and understand every line. Every piece of code has one tier, set on the ticket:
+3. **Build,** on a branch, in small commits. One ticket, one PR, one concern: small enough that one review covers it and the owner can follow every decision in it. Every piece of code has one tier, set on the ticket:
 
    | Tier | Who writes it | Review depth | Typical contents |
    |---|---|---|---|
    | **Learn** | The owner types it, or sketches an approach first and compares it with Claude's | Line by line | The first instance of each pattern, ledger and money logic |
-   | **Own** | Claude | Every line, on a small diff | Business logic, handlers, SQL, tests |
+   | **Own** | Claude | Decisions: the ticket, the design note, anything the review sends to the owner, the review report and the pre-merge questions | Business logic, handlers, SQL, tests |
    | **Trust** | Claude | Skim, plus Claude's walkthrough | Config, CI YAML, generated code, Dockerfiles, Helm |
 
 4. **Pull request description:** what changed and why, the non-obvious parts, **what Claude is unsure about**, and how it was tested. The "unsure" section shows the reviewer where to spend attention.
-5. **Review.** First a fresh AI reviewer that did not write the code, then the owner. Before merging, Claude asks the owner two or three pointed questions about the change. Any question the owner can't answer gets discussed before merging.
+5. **Review.** First a fresh AI review that did not write the code (the brigade-review skill, `.claude/skills/brigade-review/`), then the owner. Before merging, Claude asks the owner two or three pointed questions about the change. Any question the owner can't answer gets discussed before merging.
 6. **Merge.** Only the owner merges. Claude never does.
 
 **Learning-debt list.** Trust-tier pieces the owner skimmed without fully understanding go on a private list outside the repo, to be worked through later. This keeps skimming from quietly turning into not knowing.
@@ -89,7 +89,7 @@ Mocking the database is avoided because mocked database tests tend to pass while
 
 **Positive**
 
-- Faster than the owner typing everything, while the owner still reviews every Own-tier line and types every Learn-tier line.
+- Faster than the owner typing everything, while the owner still decides every design question and types every Learn-tier line.
 - Understanding is tested before each merge, not assumed.
 - One config per check means the local layers and CI never disagree.
 - The agent can't quietly weaken a guardrail to get past it.
@@ -99,6 +99,7 @@ Mocking the database is avoided because mocked database tests tend to pass while
 
 - Pre-merge questions and design notes add friction to every pull request.
 - Learn-tier work is slow on purpose.
+- Own-tier code isn't read line by line, so a bug that both the AI review and the pre-merge questions miss reaches `main` unread.
 - Integration tests with real containers are slower than mocked tests, and CI needs Docker.
 - Mutation testing is slow, so it may run nightly or only on changed packages rather than on every push.
 
@@ -109,3 +110,4 @@ The process is expected to change as we learn. Changes go in a new ADR that supe
 ## Amendments
 
 - **2026-12-11:** Step 3 now states the PR scope rule: one ticket, one PR, one concern, small enough to read and understand every line. It was implied before (small commits, small diffs) but never stated for the PR itself.
+- **2026-12-11:** The owner no longer reviews Own-tier code line by line. Owner review is the decisions (the ticket, the design note, anything the review sends to the owner) plus the review report and the pre-merge questions; Learn tier stays line by line. Reading every line of AI-written code doesn't scale, and trust now comes from the tested review skill and the guardrails. Step 3's scope rule, the Own row, Context point 2 and the first positive consequence changed to match (#8, decided on PR #7).

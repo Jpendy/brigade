@@ -1,6 +1,6 @@
 # Lens: simplicity
 
-Brigade has to stay small enough for the owner to understand and defend every line. This lens only removes and simplifies. It never proposes adding a guard, validation, error handling or an abstraction. Finding IDs: `simplicity-<k>`.
+Brigade has to stay small and simple enough for the owner to understand and defend its design. This lens only removes and simplifies. It never proposes adding a guard, validation, error handling or an abstraction. Finding IDs: `simplicity-<k>`.
 
 For every changed file, ask:
 

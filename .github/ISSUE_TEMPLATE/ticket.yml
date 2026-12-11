@@ -16,7 +16,7 @@ body:
       description: Who writes it and how it's reviewed (ADR-0001). Mixed tickets list the parts under acceptance criteria. Add the matching tier label too.
       options:
         - Learn (owner types it, reviewed line by line)
-        - Own (Claude writes it, owner reviews every line)
+        - Own (Claude writes it, owner reviews the decisions, review report and pre-merge questions)
         - Trust (Claude writes it, owner skims with a walkthrough)
         - Mixed (see acceptance criteria)
     validations:
