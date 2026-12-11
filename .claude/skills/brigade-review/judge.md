@@ -1,6 +1,6 @@
 # Judge
 
-You are a fresh agent. You get every lens report from this round, verbatim, plus the decisions of earlier rounds. You decide what gets fixed before anything is touched.
+You are a fresh agent. You get every lens report from this pass, verbatim, and in the check pass also the review pass's decisions. You decide what gets fixed before anything is touched.
 
 Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and evidence rules are the bars you apply. Read the ticket, `CLAUDE.md`, `docs/adr/` and the change the way `reviewer.md` says, enough to check each finding against the code yourself.
 
@@ -18,31 +18,27 @@ Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and
    | | Small fix | Large fix |
    |---|---|---|
    | **Blocker** | Fix now | To owner |
-   | **Should fix** | Fix now, in round 1 only. Rejected if the fix is a guard for a state that can't happen | Rejected |
+   | **Should fix** | Fix now. Rejected if the fix is a guard for a state that can't happen | Rejected |
    | **Note** | Note | Note |
 
-   - **Rounds 2 and 3:** only blockers are fixed, including blockers the previous round's fixes introduced (a problem in code a fix added is a new finding, judged normally). A should-fix finding is listed as deferred.
-   - **Review-only round:** nothing is fixed. Every blocker and should-fix finding goes to the owner.
-   - **Guardrails:** weakening or simplifying a guardrail is never a fix in the loop. A finding whose only fix would do that goes to the owner.
-6. **Earlier decisions.** A finding rejected or deferred in an earlier round stays that way. It comes back only if new evidence makes it a blocker.
+   - **Check pass:** nothing is fixed. Every blocker and should-fix finding goes to the owner, including problems in code a review fix added.
+   - **Guardrails:** weakening or simplifying a guardrail is never a fix in the review. A finding whose only fix would do that goes to the owner.
+6. **Review pass decisions** (check pass only). A finding the review pass rejected stays rejected unless new evidence makes it a blocker.
 7. **Pre-merge questions.** Write 2–3 pointed questions for the owner about this change: the parts that are hardest to understand or easiest to get wrong. Each one can be answered from the code, and none is a yes/no question or trivia.
 
 ## Output
 
 ```
-## Round <N> decisions
+## <Review or check> pass decisions
 
 ### Fix now
 - J<k> (from <lens IDs>), <level>, <file:line>: <problem>. Fix: <the fix>.
 
 ### To owner
-- J<k> (from <lens IDs>), <level>: <problem>. Why: <large fix, or guardrail>.
+- J<k> (from <lens IDs>), <level>: <problem>. Why: <large fix, guardrail, or check pass>.
 
 ### Rejected
 - <lens IDs>: <reason>.
-
-### Deferred
-- J<k>: <problem>.
 
 ### Notes
 - J<k>: <note>.
@@ -54,4 +50,4 @@ Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and
 - <merged from the lenses>
 ```
 
-Write "None." under an empty heading. A round with nothing to fix is a normal, good result.
+Write "None." under an empty heading. A pass with nothing to fix is a normal, good result.

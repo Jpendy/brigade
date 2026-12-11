@@ -33,7 +33,7 @@ Set the level by the harm, not by your feel for it.
 
 - **Blocker:** wrong money, lost or corrupted data, secret or PII exposure, a broken ADR or `CLAUDE.md` rule, or a weakened guardrail.
 - **Should fix:** real harm, but lower than a blocker; or a clear simplicity win, with the simpler version shown.
-- **Note:** taste or minor polish. Never fixed in the loop.
+- **Note:** taste or minor polish. Never fixed in the review.
 
 Every finding states a realistic failure scenario: a concrete input or state, what goes wrong, and who is hurt. For a simplicity finding, the scenario is the cost (what a reader has to understand, or what has to be kept in step). Without a scenario, it isn't a finding.
 

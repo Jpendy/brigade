@@ -38,7 +38,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **Each fact has one home.** Issues are logs: a ticket's scope, plus decisions made while working on it, posted as comments when they're made. Closed issues are history and never updated. A decision that outlives its ticket moves into the repo in the same PR, next to what it governs (ADR, skill file, code comment), and the issue comment links to it.
 
 ## Working rules
-- Before opening any PR, run the brigade-review skill (`.claude/skills/brigade-review/SKILL.md`) on the branch and put its loop report and pre-merge questions in the PR description.
+- Before opening any PR, run the brigade-review skill (`.claude/skills/brigade-review/SKILL.md`) on the branch and put its review report and pre-merge questions in the PR description.
 - Check with the owner before any install or system change.
 - Explain unfamiliar infra/AWS pieces when they come up; the owner asked for help filling gaps.
 - Every boundary gets a contract check in the phase where it first appears: GraphQL breaking changes, `buf breaking`, a schema registry, migration lint.
