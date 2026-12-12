@@ -53,7 +53,7 @@ IDs are bucket letter + row number on the page (T3 = Traffic, row 3).
 | W3 | Adding nodes reshuffles all data | Stretch | Partitioning location intake |
 | W4 | Slow work inside the request | Core | Receipts and notifications go to a queue |
 | W5 | Flood of tiny writes | **Core (signature)** | Courier GPS pings every few seconds × thousands of couriers |
-| W6 | Unique IDs from many servers | Core (small) | Order IDs that sort by time (ULID or Snowflake) |
+| W6 | Unique IDs from many servers | Core (small) | IDs that sort by time: UUIDv7 (ADR-0002) |
 | W7 | Write-heavy workload | Stretch | Location history in an LSM-tree store |
 | W8 | Several write leaders | Skip | |
 | W9 | Large uploads | Core | Menu photos and proof-of-delivery photos via pre-signed URLs |
@@ -164,7 +164,7 @@ Each phase opens with a problem the simulator or a fault can show.
 8. **Operating it.** Canary, flags and rollback, expand/contract migrations, two of everything, a restore drill, nightly payouts and reconciliation, the CAP ADR. (T8, F12, D11, F1, D9, Q5, C7)
 
 Tooling: real enterprise tools, each added in the phase that needs it. Draft order:
-- **Day one:** Docker + Compose, GitHub Actions, golangci-lint, Atlas migrations (apply and validate) + squawk (migration lint; Atlas lint needs a paid account since v0.38), Taskfile, mise (one pinned version per tool, local and CI)
+- **Day one:** Docker + Compose, GitHub Actions, golangci-lint, Atlas migrations (apply and validate) + squawk (migration lint; Atlas lint needs a paid account since v0.38), sqlc (typed queries, `sqlc diff` in CI), depguard architecture rules (ADR-0002), Taskfile, mise (one pinned version per tool, local and CI)
 - **P1:** kind or k3d, Helm + Kustomize, Tilt, Gateway API (not ingress-nginx, retired in 2026), Prometheus/Grafana/Tempo/Loki, k6
 - **P2:** Stripe test mode + Connect, SOPS or External Secrets
 - **P3:** Kafka (Strimzi) + Apicurio

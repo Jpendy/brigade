@@ -4,11 +4,23 @@ linters:
   # The standard set (errcheck, govet, ineffassign, staticcheck, unused) plus:
   enable:
     - bodyclose
+    - depguard
     - errorlint
     - gosec
     - misspell
     - nolintlint
   settings:
+    depguard:
+      # Architecture rules (ADR-0001, ADR-0002): a domain's generated db package may be
+      # imported only by that domain. depguard has no wildcards, so each new domain adds a rule.
+      rules:
+        catalogdb:
+          files:
+            - "$all"
+            - "!**/internal/catalog/**"
+          deny:
+            - pkg: github.com/Jpendy/brigade/internal/catalog/catalogdb
+              desc: only internal/catalog may use its db package; go through the catalog package
     nolintlint:
       # A suppression must name the linter and say why (ADR-0001: guardrails protect themselves).
       require-specific: true
