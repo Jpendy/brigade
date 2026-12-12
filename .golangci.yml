@@ -1,0 +1,21 @@
+version: "2"
+
+linters:
+  # The standard set (errcheck, govet, ineffassign, staticcheck, unused) plus:
+  enable:
+    - bodyclose
+    - errorlint
+    - gosec
+    - misspell
+    - nolintlint
+  settings:
+    nolintlint:
+      # A suppression must name the linter and say why (ADR-0001: guardrails protect themselves).
+      require-specific: true
+      require-explanation: true
+      allow-unused: false
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

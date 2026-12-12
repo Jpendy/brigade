@@ -1,0 +1,5 @@
+# One pinned version per tool, read by both local machines and CI (ADR-0001: one config per check).
+[tools]
+go = "1.27.5"
+golangci-lint = "2.16.0"
+task = "3.55.0"

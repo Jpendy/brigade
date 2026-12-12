@@ -13,6 +13,7 @@ The plan, every pattern's rating and the tooling order are in `docs/roadmap.md`.
 - **Method, "earn every pattern":** show the problem first (load test or injected fault) → build the fix → measure before and after → write an ADR → add a guardrail where one fits. Small items just get an ADR line.
 - **Start small:** the first slice is a menu plus placing an order. Iterate from there.
 - **Real enterprise tooling**, each tool added in the phase that needs it (see the roadmap). The cheap ones (Docker Compose, CI, lint, migrations) come on day one.
+- **Core service:** Go, binary `cmd/brigade` (#4).
 - **Gateway:** Envoy Gateway on the Kubernetes Gateway API, not ingress-nginx (retired 2026).
 - **Environments:**
   - Local: kind on Docker Desktop (WSL2)
@@ -25,7 +26,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **ADR-0001, how we build:** Claude writes most of the code, and the owner decides and can defend every design choice; only Learn-tier code is reviewed line by line. Every ticket gets a tier (Learn / Own / Trust). PRs say what Claude is unsure about. A fresh AI review comes first, then pre-merge questions for the owner, and only the owner merges. Guardrails use one config per check at every speed, and only CI enforces. Each behavior is tested at the lowest level that can catch it.
 
 ## Proposed, not yet confirmed
-- **Languages:** Go for the core and the outposts, and a TypeScript GraphQL BFF.
+- **Languages:** Go for the outposts, and a TypeScript GraphQL BFF.
 - **Shape:** the core holds orders, menus and the marketplace ledger. Go outposts for dispatch (geo matching) and location intake.
 - **First AWS deploy:** at the end of phase 1 (walking skeleton).
 
@@ -38,7 +39,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **Each fact has one home.** Issues are logs: a ticket's scope, plus decisions made while working on it, posted as comments when they're made. Closed issues are history and never updated. A decision that outlives its ticket moves into the repo in the same PR, next to what it governs (ADR, skill file, code comment), and the issue comment links to it.
 
 ## Working rules
-- Before opening any PR, run the brigade-review skill (`.claude/skills/brigade-review/SKILL.md`) on the branch and put its review report and pre-merge questions in the PR description.
+- Before opening any PR, run the brigade-review skill (`.claude/skills/brigade-review/SKILL.md`) on the branch and put its review report in the PR description. Ask the pre-merge questions in the chat, not in the PR.
 - Check with the owner before any install or system change.
 - Explain unfamiliar infra/AWS pieces when they come up; the owner asked for help filling gaps.
 - Every boundary gets a contract check in the phase where it first appears: GraphQL breaking changes, `buf breaking`, a schema registry, migration lint.

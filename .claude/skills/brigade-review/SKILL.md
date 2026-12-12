@@ -1,6 +1,6 @@
 ---
 name: brigade-review
-description: Brigade's review from ADR-0001. Before a PR is opened, fresh reviewer agents (lenses) review the whole branch against main, a fresh judge decides what gets fixed, Claude fixes the small items once, and one check pass reviews those fixes. Anything bigger goes to the owner. Produces the review report and pre-merge questions for the PR description. Use before opening any PR on Brigade, or when the owner asks for a review of the branch.
+description: Brigade's review from ADR-0001. Before a PR is opened, fresh reviewer agents (lenses) review the whole branch against main, a fresh judge decides what gets fixed, Claude fixes the small items once, and one check pass reviews those fixes. Anything bigger goes to the owner. Produces the review report for the PR description and pre-merge questions to ask the owner in the chat. Use before opening any PR on Brigade, or when the owner asks for a review of the branch.
 ---
 
 # Brigade review
@@ -80,12 +80,9 @@ Lenses: <list>. Check pass: yes/no.
 
 Diff growth from fixes: <start shortstat> → <end shortstat>.
 Not verified: <merged list from the judges>
-
-## Pre-merge questions
-1. ...
 ```
 
-Use the last judge's pre-merge questions. A pass with zero findings is reported as "no findings", which is a normal, good result. The fixes stay uncommitted, so the owner sees them next to the report and decides when to commit.
+Ask the owner the last judge's pre-merge questions in the chat, never in the PR description (the owner's choice, #4). A pass with zero findings is reported as "no findings", which is a normal, good result. The fixes stay uncommitted, so the owner sees them next to the report and decides when to commit.
 
 ## Why it works this way
 
