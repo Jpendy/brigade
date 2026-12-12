@@ -57,7 +57,7 @@ Branch protection on `main` requires CI to pass before anything merges. The loca
 **What the layers check:**
 
 - **Types and linters:** the Go compiler and golangci-lint, plus TypeScript in strict mode where TypeScript appears.
-- **Architecture tests:** enforced import rules between packages, from the first commit.
+- **Architecture tests:** enforced import rules between packages, from the moment a second package exists.
 - **Generated code at the database boundary:** sqlc generates typed Go from SQL, so a query that doesn't match the schema fails at compile time.
 - **Contract checks** at each boundary, in the phase where that boundary first appears: migration lint, `buf breaking` for gRPC, a schema registry for Kafka, and breaking-change checks for GraphQL.
 - **Tests:** see section 3.
@@ -111,3 +111,4 @@ The process is expected to change as we learn. Changes go in a new ADR that supe
 
 - **2026-12-11:** Step 3 now states the PR scope rule: one ticket, one PR, one concern, small enough to read and understand every line. It was implied before (small commits, small diffs) but never stated for the PR itself.
 - **2026-12-11:** The owner no longer reviews Own-tier code line by line. Owner review is the decisions (the ticket, the design note, anything the review sends to the owner) plus the review report and the pre-merge questions; Learn tier stays line by line. Reading every line of AI-written code doesn't scale, and trust now comes from the tested review skill and the guardrails. Step 3's scope rule, the Own row, Context point 2 and the first positive consequence changed to match (#8, decided on PR #7).
+- **2026-12-11:** Architecture tests start when a second package exists, not from the first commit: with one package there is no import rule to enforce (#4).
