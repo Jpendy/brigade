@@ -53,6 +53,15 @@ tasks:
     cmds:
       - docker compose down
 
+  run:
+    desc: Run the service against local Postgres (starts it and applies migrations first)
+    deps: [up]
+    env:
+      DATABASE_URL: "{{.DATABASE_URL}}"
+      HOST: 127.0.0.1 # localhost only: not reachable from the network, and no Windows Firewall prompt
+    cmds:
+      - go run ./cmd/brigade
+
   seed:
     desc: Load demo restaurants and menus into local Postgres
     deps: [up]

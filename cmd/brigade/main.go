@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -28,6 +29,9 @@ func run() error {
 	if port == "" {
 		port = "8080"
 	}
+	// HOST is empty in Kubernetes, so the server listens on every interface.
+	// Local dev sets 127.0.0.1 (task run): localhost-only, so Windows Firewall doesn't prompt.
+	host := os.Getenv("HOST")
 
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
@@ -46,7 +50,7 @@ func run() error {
 	defer pool.Close()
 
 	srv := &http.Server{
-		Addr:              ":" + port,
+		Addr:              net.JoinHostPort(host, port),
 		Handler:           newRouter(pool),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
