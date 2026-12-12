@@ -1,0 +1,35 @@
+# The only layer that enforces (ADR-0001). It calls the same tasks as local runs,
+# with tool versions from mise.toml, so CI and local can't disagree.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          # Pinned like the action SHAs; bump on purpose. With a pinned version the action
+          # verifies the download against mise's signed checksums (a `sha256` input would skip that).
+          version: 2026.12.6
+      - name: Lint
+        run: task lint
+      - name: Test
+        run: task test
+      - name: Build
+        run: task build
