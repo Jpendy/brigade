@@ -32,7 +32,6 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 
 ## Open
 - Review the Core/Stretch/Skip ratings as each phase comes up.
-- git init, the GitHub repo and the license.
 
 ## Sessions and where facts live
 - **Start of a session:** check the open issues on the board, then read the one in progress, comments included.

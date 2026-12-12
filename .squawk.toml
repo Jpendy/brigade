@@ -1,0 +1,6 @@
+# Migration lint (ADR-0001: contract check at the migrations boundary).
+# Flags schema changes that take heavy locks or break running code (roadmap D11).
+# squawk, not `atlas migrate lint`: Atlas lint needs a paid Atlas Pro account since v0.38.
+pg_version = "18.7"
+# Atlas runs each migration file inside a transaction.
+assume_in_transaction = true

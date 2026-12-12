@@ -1,14 +1,31 @@
 # The one definition of each check. CI runs these same tasks (ADR-0001: one config per check).
 version: "3"
 
+vars:
+  # One Postgres version for local dev, the migration checks and the integration tests.
+  POSTGRES_TAG: 18.7-alpine
+  # Local dev database from compose.yaml. Override with DATABASE_URL in the environment.
+  DATABASE_URL: '{{.DATABASE_URL | default "postgres://brigade:brigade@localhost:5432/brigade?sslmode=disable"}}'
+
+env:
+  POSTGRES_IMAGE: postgres:{{.POSTGRES_TAG}}
+
 tasks:
   lint:
-    desc: Lint and format-check all Go code
+    desc: Lint Go code and migrations
     cmds:
       - golangci-lint run ./...
+      - task: lint:migrations
+
+  lint:migrations:
+    desc: Check the migration files' checksums, replay them on a throwaway Postgres, and lint them
+    cmds:
+      - atlas migrate validate --dir file://migrations --dev-url "docker://postgres/{{.POSTGRES_TAG}}/dev?search_path=public"
+      # squawk fails when it finds no files. Until the first migration lands (menu-read ticket), there is nothing to lint.
+      - if ls migrations/*.sql >/dev/null 2>&1; then squawk 'migrations/*.sql'; else echo "no migrations to lint"; fi
 
   test:
-    desc: Run all tests with the race detector
+    desc: Run all tests with the race detector (needs Docker for the integration tests)
     env:
       CGO_ENABLED: "1" # the race detector needs cgo, so a C compiler (gcc; MinGW-w64 on Windows) must be on PATH
     cmds:
@@ -18,3 +35,19 @@ tasks:
     desc: Build every binary
     cmds:
       - go build -o bin/ ./cmd/...
+
+  up:
+    desc: Start local Postgres and apply migrations
+    cmds:
+      - docker compose up -d --wait
+      - task: migrate
+
+  down:
+    desc: Stop local Postgres (data is kept in a volume)
+    cmds:
+      - docker compose down
+
+  migrate:
+    desc: Apply pending migrations to DATABASE_URL
+    cmds:
+      - atlas migrate apply --dir file://migrations --url "{{.DATABASE_URL}}"

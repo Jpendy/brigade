@@ -1,27 +1,39 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
 
-func TestHealthz(t *testing.T) {
+// fakePinger stands in for the database in unit tests. The real database is covered
+// by the integration test.
+type fakePinger struct{ err error }
+
+func (f fakePinger) Ping(context.Context) error { return f.err }
+
+func TestHealth(t *testing.T) {
 	tests := []struct {
 		name     string
+		db       pinger
 		method   string
+		path     string
 		wantCode int
 		wantBody string
 	}{
-		{name: "GET returns ok", method: http.MethodGet, wantCode: http.StatusOK, wantBody: `{"status":"ok"}`},
-		{name: "POST is not allowed", method: http.MethodPost, wantCode: http.StatusMethodNotAllowed},
+		{name: "livez ok", db: fakePinger{}, method: http.MethodGet, path: "/livez", wantCode: http.StatusOK, wantBody: `{"status":"ok"}`},
+		{name: "livez ok while database is down", db: fakePinger{err: errors.New("down")}, method: http.MethodGet, path: "/livez", wantCode: http.StatusOK, wantBody: `{"status":"ok"}`},
+		{name: "readyz ok", db: fakePinger{}, method: http.MethodGet, path: "/readyz", wantCode: http.StatusOK, wantBody: `{"status":"ok"}`},
+		{name: "readyz unavailable when database is down", db: fakePinger{err: errors.New("down")}, method: http.MethodGet, path: "/readyz", wantCode: http.StatusServiceUnavailable, wantBody: `{"status":"unavailable"}`},
+		{name: "POST is not allowed", db: fakePinger{}, method: http.MethodPost, path: "/livez", wantCode: http.StatusMethodNotAllowed},
 	}
 
-	mux := newMux()
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			mux.ServeHTTP(rec, httptest.NewRequest(tt.method, "/healthz", nil))
+			newMux(tt.db).ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, nil))
 
 			if rec.Code != tt.wantCode {
 				t.Fatalf("status = %d, want %d", rec.Code, tt.wantCode)
