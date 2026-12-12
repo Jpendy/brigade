@@ -1,0 +1,16 @@
+# sqlc generates typed Go from SQL (ADR-0002). One block per domain: each reads the shared
+# migrations and writes its own db package, which only that domain may import (.golangci.yml).
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/catalog/queries.sql
+    gen:
+      go:
+        package: catalogdb
+        out: internal/catalog/catalogdb
+        sql_package: pgx/v5
+        overrides:
+          # google/uuid, not pgtype.UUID, so pgx types stay out of domain functions.
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID

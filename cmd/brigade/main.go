@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Jpendy/brigade/internal/catalog"
 )
 
 func main() {
@@ -45,7 +47,7 @@ func run() error {
 
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           newMux(pool),
+		Handler:           newRouter(pool),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -75,6 +77,15 @@ func run() error {
 	return nil
 }
 
+// newRouter is the service's full HTTP surface: the health checks plus each domain's routes.
+// main only wires; the domains own their routes.
+func newRouter(pool *pgxpool.Pool) *http.ServeMux {
+	mux := newMux(pool)
+	catalog.Register(mux, pool)
+	return mux
+}
+
+// newMux holds the health checks. It takes a pinger so the unit test can fake the database.
 func newMux(db pinger) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /livez", handleLivez)
