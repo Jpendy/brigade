@@ -32,14 +32,13 @@ Each piece of work follows the same flow:
    | Tier | Who writes it | Review depth | Typical contents |
    |---|---|---|---|
    | **Learn** | The owner types it, or sketches an approach first and compares it with Claude's | Line by line | The first instance of each pattern, ledger and money logic |
-   | **Own** | Claude | Decisions: the ticket, the design note, anything the review sends to the owner, the review report and the pre-merge questions | Business logic, handlers, SQL, tests |
-   | **Trust** | Claude | Skim, plus Claude's walkthrough | Config, CI YAML, generated code, Dockerfiles, Helm |
+   | **Claude** | Claude | Decisions: the ticket, the design note, anything the review sends to the owner, the review report and the pre-merge questions | Business logic, handlers, SQL, tests, config, CI YAML, generated code, Dockerfiles, Helm |
 
 4. **Pull request description:** what changed and why, the non-obvious parts, **what Claude is unsure about**, and how it was tested. The "unsure" section shows the reviewer where to spend attention.
 5. **Review.** First a fresh AI review that did not write the code (the brigade-review skill, `.claude/skills/brigade-review/`), then the owner. Before merging, Claude asks the owner two or three pointed questions about the change. Any question the owner can't answer gets discussed before merging.
 6. **Merge.** Only the owner merges. Claude never does.
 
-**Learning-debt list.** Trust-tier pieces the owner skimmed without fully understanding go on a private list outside the repo, to be worked through later. This keeps skimming from quietly turning into not knowing.
+**Learning-debt list.** Claude-tier pieces the owner doesn't fully understand go on a private list outside the repo, to be worked through later. This keeps skimming from quietly turning into not knowing.
 
 ### 2. Guardrail layers
 
@@ -99,7 +98,7 @@ Mocking the database is avoided because mocked database tests tend to pass while
 
 - Pre-merge questions and design notes add friction to every pull request.
 - Learn-tier work is slow on purpose.
-- Own-tier code isn't read line by line, so a bug that both the AI review and the pre-merge questions miss reaches `main` unread.
+- Claude-tier code isn't read line by line, so a bug that both the AI review and the pre-merge questions miss reaches `main` unread.
 - Integration tests with real containers are slower than mocked tests, and CI needs Docker.
 - Mutation testing is slow, so it may run nightly or only on changed packages rather than on every push.
 
@@ -112,3 +111,4 @@ The process is expected to change as we learn. Changes go in a new ADR that supe
 - **2026-12-11:** Step 3 now states the PR scope rule: one ticket, one PR, one concern, small enough to read and understand every line. It was implied before (small commits, small diffs) but never stated for the PR itself.
 - **2026-12-11:** The owner no longer reviews Own-tier code line by line. Owner review is the decisions (the ticket, the design note, anything the review sends to the owner) plus the review report and the pre-merge questions; Learn tier stays line by line. Reading every line of AI-written code doesn't scale, and trust now comes from the tested review skill and the guardrails. Step 3's scope rule, the Own row, Context point 2 and the first positive consequence changed to match (#8, decided on PR #7).
 - **2026-12-11:** Architecture tests start when a second package exists, not from the first commit: with one package there is no import rule to enforce (#4).
+- **2026-12-11:** Own and Trust merge into one Claude tier. After the amendment above they got the same owner review, so two names only added a concept. Two tiers remain: Learn and Claude. The tier table, the learning-debt list and the negative consequence changed to match (#10).
