@@ -1,0 +1,21 @@
+# Local Postgres for development. Start it with `task up`, which sets POSTGRES_IMAGE
+# from Taskfile.yml so local, migration checks and tests all run the same version.
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?run through task up, which sets POSTGRES_IMAGE}
+    environment:
+      POSTGRES_USER: brigade
+      POSTGRES_PASSWORD: brigade # local dev only
+      POSTGRES_DB: brigade
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U brigade -d brigade"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  pgdata:
