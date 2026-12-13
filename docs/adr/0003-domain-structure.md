@@ -38,18 +38,20 @@ Only the service uses the repository. `service.go` stays one file: the guardrail
 - Callers take the concrete type. An interface is defined by the caller when it needs one: a second implementation, or a test that can't use real Postgres. Not before.
 
 ### 5. Wiring
-`cmd/brigade` builds each domain's dependencies and calls its `Register(mux, ...)`. Dependencies are passed in, never global.
+`cmd/brigade` builds each domain's service (`catalog.New(pool)`, `orders.New(pool, cat)`) and passes it to that domain's `Register(mux, svc)`. Dependencies are passed in, never global. `Register` lives in `handler.go` and takes only the service, so the transport never holds a database handle.
 
 ### Enforced
 Each rule is checked in CI, so a new domain can't drift without a red build.
 - **Service has no HTTP or JSON:** depguard denies `net/http` and `encoding/json` in any `internal/*/service.go`.
-- **Only the service uses the repository:** depguard allows a domain's db package only in its `service.go` (orders today; catalog with #20). The transport never sees db rows.
+- **Only the service uses the repository:** depguard allows a domain's db package only in its `service.go`. The transport never sees db rows.
+- **The transport has no database access:** depguard denies `github.com/jackc/pgx/v5` (and, by prefix, `pgxpool`) in any `internal/*/handler.go`, so pgx errors and types can't leak into it; it maps domain errors instead.
 - **Only the owning domain uses its db package** (ADR-0002): the same depguard rules.
-- **Every domain has `handler.go` and `service.go`, and service types carry no struct tags:** an architecture test, `internal/archtest`, which finds each domain by its `<name>db` package. A domain not yet on these layers is listed there with the ticket that moves it, and the test fails once that domain passes, so the exemption can't outlive its ticket.
+- **Every domain has `handler.go` and `service.go`, and service types carry no struct tags:** an architecture test, `internal/archtest`. It treats a folder under `internal/` as a domain if it declares an exported `Register` function or owns a `<name>db` package, so a domain without a database is still checked. A domain not yet on these layers is listed there with the ticket that moves it, and the test fails once that domain passes, so the exemption can't outlive its ticket.
+- **A domain receives other domains' services, never builds them** (§5): the architecture test fails if a domain's non-test code calls another domain's `New`. main and tests may call any `New`.
 - **Not enforced:** package per domain (§1) and caller-defined interfaces (§4). Review catches them.
 
 ### Rejected
-- **One type per domain doing HTTP and rules together** (catalog today). Smallest, but the rules can't be reused from a consumer or gRPC, and HTTP concerns spread into logic.
+- **One type per domain doing HTTP and rules together** (catalog before #20). Smallest, but the rules can't be reused from a consumer or gRPC, and HTTP concerns spread into logic.
 - **Full hexagonal (ports and adapters) with an interface at every boundary.** Ceremony without second implementations. Go's caller-defined interfaces give the same seam the day it's needed.
 - **Package per layer** (`internal/handlers`, `internal/services`). Spreads one capability across the tree and works against ADR-0002's domain boundary.
 
@@ -62,4 +64,3 @@ Each rule is checked in CI, so a new domain can't drift without a red build.
 
 **Negative**
 - More types and conversion code than one handler type: a request type, a domain type and a response type per resource.
-- Catalog doesn't follow this yet; #20 moves it.

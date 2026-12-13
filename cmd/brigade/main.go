@@ -83,11 +83,12 @@ func run() error {
 }
 
 // newRouter is the service's full HTTP surface: the health checks plus each domain's routes.
-// main only wires; the domains own their routes.
+// main only wires: it builds each domain's service and passes it to that domain's Register (ADR-0003).
 func newRouter(pool *pgxpool.Pool) *http.ServeMux {
 	mux := newMux(pool)
-	catalog.Register(mux, pool)
-	orders.Register(mux, pool, catalog.New(pool))
+	cat := catalog.New(pool)
+	catalog.Register(mux, cat)
+	orders.Register(mux, orders.New(pool, cat))
 	return mux
 }
 

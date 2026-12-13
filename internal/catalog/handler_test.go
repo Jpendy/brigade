@@ -28,7 +28,7 @@ func TestCatalogAPI(t *testing.T) {
 	}
 
 	mux := http.NewServeMux()
-	catalog.Register(mux, pool)
+	catalog.Register(mux, catalog.New(pool))
 	get := func(t *testing.T, path string) (int, map[string]json.RawMessage) {
 		t.Helper()
 		rec := httptest.NewRecorder()
