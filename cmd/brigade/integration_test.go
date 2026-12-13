@@ -9,7 +9,7 @@ import (
 )
 
 // TestServiceAgainstPostgres runs the wired router against a real, migrated Postgres:
-// readiness passes, and the catalog's routes are registered.
+// readiness passes, and each domain's routes are registered.
 func TestServiceAgainstPostgres(t *testing.T) {
 	pool := testdb.Start(t)
 	mux := newRouter(pool)
@@ -21,6 +21,7 @@ func TestServiceAgainstPostgres(t *testing.T) {
 		{"/readyz", http.StatusOK},
 		{"/restaurants", http.StatusOK},
 		{"/restaurants/not-a-uuid/menu", http.StatusBadRequest}, // 400 comes from the catalog; an unregistered route would be 404
+		{"/orders/not-a-uuid", http.StatusBadRequest},           // same, from orders
 	}
 	for _, tt := range tests {
 		rec := httptest.NewRecorder()

@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Jpendy/brigade/internal/catalog"
+	"github.com/Jpendy/brigade/internal/orders"
 )
 
 func main() {
@@ -86,6 +87,7 @@ func run() error {
 func newRouter(pool *pgxpool.Pool) *http.ServeMux {
 	mux := newMux(pool)
 	catalog.Register(mux, pool)
+	orders.Register(mux, pool, catalog.New(pool))
 	return mux
 }
 

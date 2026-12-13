@@ -3,24 +3,3 @@
 //   sqlc v1.31.1
 
 package catalogdb
-
-import (
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
-)
-
-type CatalogMenuItem struct {
-	ID           uuid.UUID
-	RestaurantID uuid.UUID
-	Name         string
-	Description  string
-	PriceCents   int64
-	Available    bool
-	CreatedAt    pgtype.Timestamptz
-}
-
-type CatalogRestaurant struct {
-	ID        uuid.UUID
-	Name      string
-	CreatedAt pgtype.Timestamptz
-}

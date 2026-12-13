@@ -29,6 +29,44 @@ func (q *Queries) GetRestaurant(ctx context.Context, id uuid.UUID) (GetRestauran
 	return i, err
 }
 
+const listAvailableItemsByID = `-- name: ListAvailableItemsByID :many
+SELECT id, name, price_cents
+FROM catalog.menu_items
+WHERE restaurant_id = $1 AND id = ANY($2::uuid[]) AND available
+`
+
+type ListAvailableItemsByIDParams struct {
+	RestaurantID uuid.UUID
+	Ids          []uuid.UUID
+}
+
+type ListAvailableItemsByIDRow struct {
+	ID         uuid.UUID
+	Name       string
+	PriceCents int64
+}
+
+// For pricing an order: the requested items that belong to the restaurant and are available.
+func (q *Queries) ListAvailableItemsByID(ctx context.Context, arg ListAvailableItemsByIDParams) ([]ListAvailableItemsByIDRow, error) {
+	rows, err := q.db.Query(ctx, listAvailableItemsByID, arg.RestaurantID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAvailableItemsByIDRow
+	for rows.Next() {
+		var i ListAvailableItemsByIDRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.PriceCents); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAvailableMenuItems = `-- name: ListAvailableMenuItems :many
 SELECT id, name, description, price_cents
 FROM catalog.menu_items
