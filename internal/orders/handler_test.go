@@ -49,7 +49,7 @@ func TestOrdersAPI(t *testing.T) {
 	testdb.Seed(t, pool)
 
 	mux := http.NewServeMux()
-	orders.Register(mux, pool, catalog.New(pool))
+	orders.Register(mux, orders.New(pool, catalog.New(pool)))
 	do := func(t *testing.T, method, path, body string) *httptest.ResponseRecorder {
 		t.Helper()
 		rec := httptest.NewRecorder()

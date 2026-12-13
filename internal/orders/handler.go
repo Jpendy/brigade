@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Jpendy/brigade/internal/catalog"
 	"github.com/Jpendy/brigade/internal/httpjson"
@@ -21,9 +20,9 @@ const (
 	maxQuantity  = 99
 )
 
-// Register adds the orders routes to mux. Orders reads menu prices through cat, never catalog's tables.
-func Register(mux *http.ServeMux, pool *pgxpool.Pool, cat *catalog.Catalog) {
-	h := &handler{s: newService(pool, cat)}
+// Register adds the orders routes to mux. main builds s and calls this.
+func Register(mux *http.ServeMux, s *Service) {
+	h := &handler{s: s}
 	mux.HandleFunc("POST /orders", h.post)
 	mux.HandleFunc("GET /orders/{id}", h.get)
 }
@@ -31,7 +30,7 @@ func Register(mux *http.ServeMux, pool *pgxpool.Pool, cat *catalog.Catalog) {
 // handler is the HTTP transport: it decodes and checks requests, calls the service,
 // and maps the result to JSON and status codes. Business rules live in the service.
 type handler struct {
-	s *service
+	s *Service
 }
 
 // placeRequest is the POST /orders body. Customer ID comes from the client until auth (JWT) lands.

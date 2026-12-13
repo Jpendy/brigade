@@ -56,19 +56,22 @@ type line struct {
 	Quantity       int64
 }
 
-type service struct {
+// Service is the orders service layer. It is exported so main can build it and pass it to Register;
+// its methods stay unexported until another domain needs one.
+type Service struct {
 	pool    *pgxpool.Pool
 	q       *ordersdb.Queries
 	catalog *catalog.Catalog
 }
 
-func newService(pool *pgxpool.Pool, cat *catalog.Catalog) *service {
-	return &service{pool: pool, q: ordersdb.New(pool), catalog: cat}
+// New returns the orders service. It reads menu prices through cat, never catalog's tables.
+func New(pool *pgxpool.Pool, cat *catalog.Catalog) *Service {
+	return &Service{pool: pool, q: ordersdb.New(pool), catalog: cat}
 }
 
 // place prices the order from the menu and saves it. The transport has already checked
 // the input's shape; whether the restaurant can sell the items is decided here.
-func (s *service) place(ctx context.Context, req placeOrder) (order, error) {
+func (s *Service) place(ctx context.Context, req placeOrder) (order, error) {
 	ids := make([]uuid.UUID, 0, len(req.Items))
 	for _, it := range req.Items {
 		ids = append(ids, it.MenuItemID)
@@ -97,7 +100,7 @@ func (s *service) place(ctx context.Context, req placeOrder) (order, error) {
 }
 
 // insert saves the order and its lines in one transaction: all of it is saved, or none of it.
-func (s *service) insert(ctx context.Context, o order) (order, error) {
+func (s *Service) insert(ctx context.Context, o order) (order, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return order{}, err
@@ -133,7 +136,7 @@ func (s *service) insert(ctx context.Context, o order) (order, error) {
 	return o, nil
 }
 
-func (s *service) get(ctx context.Context, id uuid.UUID) (order, error) {
+func (s *Service) get(ctx context.Context, id uuid.UUID) (order, error) {
 	row, err := s.q.GetOrder(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return order{}, errOrderNotFound

@@ -13,7 +13,7 @@ import (
 // so no database is needed (ADR-0001: test at the lowest level that can catch it).
 func TestPlaceOrderShape(t *testing.T) {
 	mux := http.NewServeMux()
-	orders.Register(mux, nil, nil) // a 400 returns before the service touches the pool or the catalog
+	orders.Register(mux, nil) // a 400 returns before the service is used
 
 	base := `"customer_id":"` + customerID + `","restaurant_id":"` + burgerID + `"`
 	line := `{"menu_item_id":"` + fries + `","quantity":1}`
