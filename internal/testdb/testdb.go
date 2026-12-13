@@ -70,3 +70,17 @@ func RepoRoot(t *testing.T) string {
 		dir = parent
 	}
 }
+
+// Seed loads seed/dev.sql, the demo data local dev uses. Loading the real file in tests also
+// proves it still matches the schema.
+func Seed(t *testing.T, pool *pgxpool.Pool) {
+	t.Helper()
+	sql, err := os.ReadFile(filepath.Join(RepoRoot(t), "seed", "dev.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// No arguments, so pgx uses the simple protocol, which runs a multi-statement script.
+	if _, err := pool.Exec(context.Background(), string(sql)); err != nil {
+		t.Fatalf("load seed: %v", err)
+	}
+}

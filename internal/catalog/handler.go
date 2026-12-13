@@ -3,15 +3,14 @@
 package catalog
 
 import (
-	"encoding/json"
 	"errors"
-	"log/slog"
 	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Jpendy/brigade/internal/catalog/catalogdb"
+	"github.com/Jpendy/brigade/internal/httpjson"
 )
 
 // Register adds the catalog's routes to mux. The catalog owns its routes; main only calls this.
@@ -41,7 +40,7 @@ type menuItem struct {
 func (h *handler) listRestaurants(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.q.ListRestaurants(r.Context())
 	if err != nil {
-		serverError(w, err)
+		httpjson.ServerError(w, r, err)
 		return
 	}
 	out := make([]restaurant, 0, len(rows))
@@ -49,50 +48,36 @@ func (h *handler) listRestaurants(w http.ResponseWriter, r *http.Request) {
 		out = append(out, restaurant{ID: row.ID, Name: row.Name})
 	}
 	// An object, not a bare array, so cursor pagination (R10) can add next_cursor without breaking clients.
-	writeJSON(w, http.StatusOK, map[string]any{"restaurants": out})
+	httpjson.Write(w, http.StatusOK, map[string]any{"restaurants": out})
 }
 
 func (h *handler) getMenu(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid restaurant id"})
+		httpjson.Error(w, http.StatusBadRequest, "invalid restaurant id")
 		return
 	}
 	// Two queries, not a join: a missing restaurant is a clean 404, and an empty menu stays a 200.
 	rest, err := h.q.GetRestaurant(r.Context(), id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		writeJSON(w, http.StatusNotFound, map[string]string{"error": "restaurant not found"})
+		httpjson.Error(w, http.StatusNotFound, "restaurant not found")
 		return
 	}
 	if err != nil {
-		serverError(w, err)
+		httpjson.ServerError(w, r, err)
 		return
 	}
 	rows, err := h.q.ListAvailableMenuItems(r.Context(), id)
 	if err != nil {
-		serverError(w, err)
+		httpjson.ServerError(w, r, err)
 		return
 	}
 	items := make([]menuItem, 0, len(rows))
 	for _, row := range rows {
 		items = append(items, menuItem{ID: row.ID, Name: row.Name, Description: row.Description, PriceCents: row.PriceCents})
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	httpjson.Write(w, http.StatusOK, map[string]any{
 		"restaurant": restaurant{ID: rest.ID, Name: rest.Name},
 		"items":      items,
 	})
-}
-
-func serverError(w http.ResponseWriter, err error) {
-	// The cause goes to the log, not the response.
-	slog.Error("catalog request failed", "err", err)
-	writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "internal error"})
-}
-
-func writeJSON(w http.ResponseWriter, code int, v any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		slog.Error("write response", "err", err)
-	}
 }

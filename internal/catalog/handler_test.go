@@ -5,17 +5,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"testing"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Jpendy/brigade/internal/catalog"
 	"github.com/Jpendy/brigade/internal/testdb"
 )
 
-// Fixed IDs from seed/dev.sql. Loading the real seed file also proves it still matches the schema.
+// Fixed IDs from seed/dev.sql.
 const (
 	burgerID = "01938a10-0000-7000-8000-000000000001"
 	noodleID = "01938a10-0000-7000-8000-000000000002"
@@ -23,7 +19,7 @@ const (
 
 func TestCatalogAPI(t *testing.T) {
 	pool := testdb.Start(t)
-	loadSeed(t, pool)
+	testdb.Seed(t, pool)
 
 	// A restaurant with no menu items, for the empty-menu case.
 	const emptyID = "01938a10-0000-7000-8000-0000000000ff"
@@ -118,18 +114,6 @@ func TestCatalogAPI(t *testing.T) {
 			t.Errorf("status = %d, want 400", code)
 		}
 	})
-}
-
-func loadSeed(t *testing.T, pool *pgxpool.Pool) {
-	t.Helper()
-	sql, err := os.ReadFile(filepath.Join(testdb.RepoRoot(t), "seed", "dev.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	// No arguments, so pgx uses the simple protocol, which runs a multi-statement script.
-	if _, err := pool.Exec(context.Background(), string(sql)); err != nil {
-		t.Fatalf("load seed: %v", err)
-	}
 }
 
 func mustDecode(t *testing.T, raw json.RawMessage, v any) {

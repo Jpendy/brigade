@@ -50,3 +50,8 @@ The first tables arrive with #15 (restaurants and menu items). They set patterns
 - Each new domain needs a depguard rule and an sqlc block.
 - Table ownership across domains is a convention until phase 4.
 - Some queries need workarounds (listed columns instead of `sqlc.embed`, one query per filter combination).
+
+## Amendments
+
+- **2026-12-13:** The one currency is USD, with no currency column until a second currency is needed. Orders store `subtotal_cents`, computed once at placement as a snapshot of what was charged, not recomputed from the lines (#19).
+- **2026-12-13:** What goes inside a domain (transport, service and repository layers, the types of each, and where each kind of rule lives) is ADR-0003. §2 still sets the boundary between domains (#19).

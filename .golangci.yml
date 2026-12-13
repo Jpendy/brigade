@@ -21,6 +21,23 @@ linters:
           deny:
             - pkg: github.com/Jpendy/brigade/internal/catalog/catalogdb
               desc: only internal/catalog may use its db package; go through the catalog package
+        ordersdb:
+          # ADR-0003: only the service layer uses the repository, so the handler never sees db rows.
+          files:
+            - "$all"
+            - "!**/internal/orders/service.go"
+          deny:
+            - pkg: github.com/Jpendy/brigade/internal/orders/ordersdb
+              desc: only internal/orders/service.go may use its db package; go through the orders service (ADR-0002, ADR-0003)
+        service-layer:
+          # ADR-0003: the service layer takes and returns plain Go types; HTTP and JSON live in handler.go.
+          files:
+            - "**/internal/*/service.go"
+          deny:
+            - pkg: net/http
+              desc: the service layer has no HTTP; put it in the domain's handler.go (ADR-0003)
+            - pkg: encoding/json
+              desc: the service layer has no JSON; put it in the domain's handler.go (ADR-0003)
     nolintlint:
       # A suppression must name the linter and say why (ADR-0001: guardrails protect themselves).
       require-specific: true

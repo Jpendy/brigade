@@ -25,6 +25,7 @@ The plan, every pattern's rating and the tooling order are in `docs/roadmap.md`.
 ADRs live in `docs/adr/` and are the source of truth for how we work and why. Read the relevant ADR before acting; don't restate ADR content here.
 - **ADR-0001, how we build:** Claude writes most of the code, and the owner decides and can defend every design choice; only Learn-tier code is reviewed line by line. Every ticket gets a tier (Learn / Claude). PRs say what Claude is unsure about. A fresh AI review comes first, then pre-merge questions for the owner, and only the owner merges. Guardrails use one config per check at every speed, and only CI enforces. Each behavior is tested at the lowest level that can catch it.
 - **ADR-0002, data access:** pgx + sqlc (SQL-first). The core splits into domains by capability; each owns a Postgres schema and its generated db package, which only it may import. IDs are UUIDv7, money is integer cents, every migration sets lock and statement timeouts (squawk enforces it where a statement locks an existing table).
+- **ADR-0003, domain structure:** each domain is one package with three layers: transport (`handler.go`: decoding, shape checks, status codes), service (`service.go`: business rules and transactions, plain Go types only) and repository (the sqlc package, used only by the service). depguard and an architecture test enforce it.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the outposts, and a TypeScript GraphQL BFF.
