@@ -1,0 +1,3 @@
+package noservice
+
+func Register() {}

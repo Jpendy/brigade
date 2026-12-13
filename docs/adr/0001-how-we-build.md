@@ -63,6 +63,10 @@ Branch protection on `main` requires CI to pass before anything merges. The loca
 - **Supply chain:** dependency and secret scanning, GitHub Actions pinned to commit SHAs, and signed images.
 - **Production, the last layer:** SLOs (service-level objectives), alerts, canary releases, feature flags and rollback. Not every bug can be caught before merge, so a bad deploy must be cheap to detect and undo.
 
+**Every rule gets a guardrail.** Every rule an ADR sets is enforced by a check in its cheapest generic form, unless no reasonable check exists. Those rules are listed in the ADR's "Not enforced" line with a reason. Every check we write ourselves (architecture tests, scripts) has a committed self-test proving it fires on a known violation, so a check that stops firing turns CI red. A third-party tool (golangci-lint, squawk) is tested by its maintainers; a change to its config gets a break test shown in the PR instead.
+
+**Not enforced:** the two rules above (every ADR rule has a guardrail or a "Not enforced" entry; every check we write has a self-test). No reasonable automated check exists; the review's guardrail and test lenses catch them.
+
 **Guardrails protect themselves:**
 
 - CODEOWNERS on guardrail config files (linters, CI workflows, architecture rules, hooks), so changes to them need the owner's approval.
@@ -112,3 +116,4 @@ The process is expected to change as we learn. Changes go in a new ADR that supe
 - **2026-12-11:** The owner no longer reviews Own-tier code line by line. Owner review is the decisions (the ticket, the design note, anything the review sends to the owner) plus the review report and the pre-merge questions; Learn tier stays line by line. Reading every line of AI-written code doesn't scale, and trust now comes from the tested review skill and the guardrails. Step 3's scope rule, the Own row, Context point 2 and the first positive consequence changed to match (#8, decided on PR #7).
 - **2026-12-11:** Architecture tests start when a second package exists, not from the first commit: with one package there is no import rule to enforce (#4).
 - **2026-12-11:** Own and Trust merge into one Claude tier. After the amendment above they got the same owner review, so two names only added a concept. Two tiers remain: Learn and Claude. The tier table, the learning-debt list and the negative consequence changed to match (#10).
+- **2026-12-13:** Section 2 now says every ADR rule gets a guardrail in its cheapest generic form or a "Not enforced" entry with a reason, and every check we write ourselves gets a committed self-test (a third-party tool's config change gets a break test in its PR). A pattern only review catches isn't enforced, and custom check code proven only by a manual break test can stop firing unnoticed. The review skill gained a test lens and a guardrail lens to check both (#28).

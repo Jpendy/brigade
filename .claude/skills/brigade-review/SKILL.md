@@ -10,7 +10,7 @@ Run this on the current branch before its PR is opened. Claude runs it before op
 The files in this folder:
 
 - `reviewer.md`: rules every lens follows (what to read, evidence, levels, finding format).
-- `lens-rules.md`, `lens-simplicity.md`, `lens-security.md`, `lens-correctness.md`: one per lens.
+- `lens-rules.md`, `lens-simplicity.md`, `lens-security.md`, `lens-correctness.md`, `lens-tests.md`, `lens-guardrails.md`: one per lens.
 - `judge.md`: dedupes the lens findings and decides what gets fixed.
 
 The review never commits. "The change" is the working tree against the point where the branch left its base, committed or not: `git diff --merge-base <base>`, plus the untracked files from `git ls-files --others --exclude-standard`. The base is `main`. Only the skill's own break tests use another branch as the base, so the diff holds just the test change.
@@ -19,7 +19,7 @@ The review never commits. "The change" is the working tree against the point whe
 
 1. Know the ticket number, from the session or the branch name. If neither gives it, ask the owner.
 2. Record the starting size: `git diff --merge-base <base> --shortstat`.
-3. Choose the lenses from `git diff --merge-base <base> --name-only` and the untracked files. If any changed file is program code (Go, TypeScript, SQL, proto, GraphQL schema, shell or PowerShell scripts) or a GitHub Actions workflow (`.github/workflows/`, which runs commands and handles secrets), run all four. If the change is only docs and config (Markdown, YAML, JSON, TOML, Dockerfiles and the like), run only rules and simplicity.
+3. Choose the lenses from `git diff --merge-base <base> --name-only` and the untracked files. If any changed file is program code (Go, TypeScript, SQL, proto, GraphQL schema, shell or PowerShell scripts) or a GitHub Actions workflow (`.github/workflows/`, which runs commands and handles secrets), run all six. If the change is only docs and config (Markdown, YAML, JSON, TOML, Dockerfiles and the like), run rules, simplicity and guardrails: a config change can add, loosen or duplicate a check.
 
 ## Fix once: the review pass
 

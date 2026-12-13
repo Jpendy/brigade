@@ -15,10 +15,6 @@ import (
 	"testing"
 )
 
-// notYetLayered lists domains that don't follow ADR-0003 yet, each with the ticket that moves it.
-// The test fails if an exempt domain already passes, so a stale entry can't linger.
-var notYetLayered = map[string]string{}
-
 func TestDomainLayers(t *testing.T) {
 	// go test runs in the package's folder, so internal/ is the parent.
 	internal := ".."
@@ -27,17 +23,8 @@ func TestDomainLayers(t *testing.T) {
 		t.Fatal("found no domains: a domain is a folder under internal/ with an exported Register function or a <name>db package")
 	}
 	for _, d := range domains {
-		problems := checkDomain(filepath.Join(internal, d))
-		ticket, exempt := notYetLayered[d]
-		switch {
-		case exempt && len(problems) == 0:
-			t.Errorf("%s now follows ADR-0003: remove its notYetLayered entry (%s)", d, ticket)
-		case exempt:
-			t.Logf("%s: %d problems, exempt until %s", d, len(problems), ticket)
-		default:
-			for _, p := range problems {
-				t.Errorf("%s: %s", d, p)
-			}
+		for _, p := range checkDomain(filepath.Join(internal, d)) {
+			t.Errorf("%s: %s", d, p)
 		}
 	}
 }
@@ -67,20 +54,12 @@ func TestNoCrossDomainConstruction(t *testing.T) {
 
 // crossDomainNews returns each place a non-test file in dir refers to New from another domain's package.
 func crossDomainNews(dir, self string, isDomain map[string]bool) ([]string, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	fset, files, err := parseNonTest(dir)
 	if err != nil {
 		return nil, err
 	}
 	var found []string
-	fset := token.NewFileSet()
-	for _, file := range files {
-		if strings.HasSuffix(file, "_test.go") {
-			continue
-		}
-		f, err := parser.ParseFile(fset, file, nil, parser.SkipObjectResolution)
-		if err != nil {
-			return nil, err
-		}
+	for _, f := range files {
 		// The local names this file uses for other domains' packages: the alias, or the last path element.
 		others := map[string]bool{}
 		for _, imp := range f.Imports {
@@ -107,6 +86,27 @@ func crossDomainNews(dir, self string, isDomain map[string]bool) ([]string, erro
 		})
 	}
 	return found, nil
+}
+
+// parseNonTest parses the non-test Go files directly in dir.
+func parseNonTest(dir string) (*token.FileSet, []*ast.File, error) {
+	names, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		return nil, nil, err
+	}
+	fset := token.NewFileSet()
+	var files []*ast.File
+	for _, name := range names {
+		if strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, name, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return nil, nil, err
+		}
+		files = append(files, f)
+	}
+	return fset, files, nil
 }
 
 // findDomains returns the folders under internal/ that are domains: they expose an exported
@@ -139,20 +139,12 @@ func findDomains(t *testing.T, internal string) []string {
 
 // declaresRegister reports whether a non-test Go file in dir declares a top-level func Register.
 func declaresRegister(dir string) (bool, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	_, files, err := parseNonTest(dir)
 	if err != nil {
 		return false, err
 	}
-	fset := token.NewFileSet()
-	for _, path := range files {
-		if strings.HasSuffix(path, "_test.go") {
-			continue
-		}
-		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
-		if err != nil {
-			return false, err
-		}
-		for _, decl := range file.Decls {
+	for _, f := range files {
+		for _, decl := range f.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.Name == "Register" {
 				return true, nil
 			}
