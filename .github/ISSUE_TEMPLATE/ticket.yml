@@ -13,23 +13,27 @@ body:
     id: tier
     attributes:
       label: Tier
-      description: Who writes it and how it's reviewed (ADR-0001). Mixed tickets list the parts under acceptance criteria. Add the matching tier label too.
+      description: Who writes it and how it's reviewed (ADR-0001). Add the matching tier label too. A ticket is Learn if any part of it is, and its acceptance criteria name the parts the owner plans to type. The tier is the plan: the owner may hand any part to Claude while working, and the PR says which.
       options:
         - Learn (owner types it, reviewed line by line)
         - Claude (Claude writes it, owner reviews the decisions, review report and pre-merge questions)
-        - Mixed (see acceptance criteria)
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
       label: Acceptance criteria
-      description: Numbered, each one checkable.
+      description: One per line, each one checkable.
       placeholder: |
-        1.
-        2.
+        -
+        -
     validations:
       required: true
+  - type: textarea
+    id: design-note
+    attributes:
+      label: Design note covers
+      description: The open design questions to settle before any code (ADR-0001). Leave empty if the ticket needs no design note.
   - type: textarea
     id: out-of-scope
     attributes:

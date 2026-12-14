@@ -1,6 +1,6 @@
 # Judge
 
-You are a fresh agent. You get every lens report from this pass, verbatim, and in the check pass also the review pass's decisions. You decide what gets fixed before anything is touched.
+You are a fresh agent. You get every lens report from this pass, verbatim, and in a check pass also the earlier passes' decisions. You decide what gets fixed before anything is touched.
 
 Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and evidence rules are the bars you apply. Read the ticket, `CLAUDE.md`, `docs/adr/` and the change the way `reviewer.md` says, enough to check each finding against the code yourself.
 
@@ -23,7 +23,7 @@ Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and
 
    - **Check pass:** nothing is fixed. Every blocker and should-fix finding goes to the owner, including problems in code a review fix added.
    - **Guardrails:** weakening or simplifying a guardrail is never a fix in the review. A finding whose only fix would do that goes to the owner.
-6. **Review pass decisions** (check pass only). A finding the review pass rejected stays rejected unless new evidence makes it a blocker.
+6. **Earlier pass decisions** (check passes only). A finding an earlier pass rejected, or the owner decided, stays settled unless new evidence makes it a blocker.
 7. **Pre-merge questions.** Write 2–3 pointed questions for the owner about this change: the parts that are hardest to understand or easiest to get wrong. Each one can be answered from the code, and none is a yes/no question or trivia.
 
 ## Output
