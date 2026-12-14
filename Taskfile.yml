@@ -15,7 +15,7 @@ tasks:
   lint:
     desc: Lint Go code and migrations
     cmds:
-      - golangci-lint run ./...
+      - task: lint:go
       - sqlc diff # fails if the generated code doesn't match the SQL (ADR-0002 §1); fix with `task generate`
       - task: lint:migrations
 
@@ -25,7 +25,23 @@ tasks:
       # Migration contract check (ADR-0001 §2, ADR-0002 §5): checksums match and every file replays.
       # No search_path in the dev URL: each domain owns its own schema, so Atlas works at database scope.
       - atlas migrate validate --dir file://migrations --dev-url "docker://postgres/{{.POSTGRES_TAG}}/dev"
-      - squawk --pg-version {{.PG_VERSION}} 'migrations/*.sql'
+      - task: lint:squawk
+
+  # The Claude hook calls lint:go and lint:squawk with the edited file's package or path.
+  # shellQuote: the path is input from the hook, so a file name can't inject shell code.
+  lint:go:
+    desc: Lint Go code with golangci-lint (the whole module, or PKGS=...)
+    vars:
+      PKGS: '{{.PKGS | default "./..."}}'
+    cmds:
+      - golangci-lint run {{.PKGS | shellQuote}}
+
+  lint:squawk:
+    desc: Lint migrations with squawk (all of them, or FILES=...)
+    vars:
+      FILES: '{{.FILES | default "migrations/*.sql"}}'
+    cmds:
+      - squawk --pg-version {{.PG_VERSION}} {{.FILES | shellQuote}}
 
   generate:
     desc: Generate typed Go from the SQL queries (sqlc)

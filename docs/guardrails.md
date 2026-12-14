@@ -3,7 +3,7 @@
 The ADR rules with no check yet: why, and the ticket that will add one. What belongs here, and when entries change, is ADR-0004 §2.
 
 ## Layers (ADR-0001 §2)
-Built: the compiler in the editor (gopls), and CI. Claude hooks: not built yet (#33). Git hooks: undecided.
+Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package or squawk on the migration, from `tools/claudehook`; plus the gopls-lsp plugin), and CI. Git hooks: undecided.
 
 ## ADR-0001: How we build
 - **Every ADR rule has a check or an entry here, and every check we write has a self-test** (§2). Review: the brigade-review guardrail and test lenses, and the brigade-audit `guardrails` matrix. #41 adds a CI check for the first half.
@@ -16,7 +16,7 @@ Built: the compiler in the editor (gopls), and CI. Claude hooks: not built yet (
 - **Signed images** (§2). Not built yet, no phase yet.
 - **No mocked database** (§3). Review, until #38.
 - **Test each behavior at the lowest level that can catch it** (§3). Review: the tests lens; no reasonable automated check.
-- **One config per check, run at every layer** (§2). Review. Met today because CI only calls `task`; #36's flag will mark CI workflow changes.
+- **One config per check, run at every layer** (§2). Review. Met today because CI and the Claude hook only call `task`; #36's flag will mark CI workflow changes.
 
 ## ADR-0002: Data access
 - **The `pgxpool.Pool` is opened in `main`** (§1). Review, until #43.
