@@ -1,0 +1,57 @@
+{
+  "enabledPlugins": {
+    "gopls-lsp@claude-plugins-official": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Edit(**/*.go)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && mise exec -- go build -o bin/claudehook.exe ./tools/claudehook && mise exec -- ./bin/claudehook.exe || exit 2",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "if": "Write(**/*.go)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && mise exec -- go build -o bin/claudehook.exe ./tools/claudehook && mise exec -- ./bin/claudehook.exe || exit 2",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "if": "Edit(migrations/*.sql)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && mise exec -- go build -o bin/claudehook.exe ./tools/claudehook && mise exec -- ./bin/claudehook.exe || exit 2",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "if": "Write(migrations/*.sql)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && mise exec -- go build -o bin/claudehook.exe ./tools/claudehook && mise exec -- ./bin/claudehook.exe || exit 2",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(task lint)",
+      "Bash(task lint:migrations)",
+      "Bash(task lint:squawk)",
+      "Bash(task test)",
+      "Bash(task lint:go)",
+      "Bash(sqlc diff)",
+      "Bash(gh issue view *)",
+      "Bash(gh issue list *)",
+      "Bash(gh pr view *)",
+      "Bash(gh pr list *)",
+      "Bash(gh pr diff *)",
+      "Bash(gh pr checks *)",
+      "Bash(gh pr status)",
+      "Bash(gh run view *)",
+      "Bash(gh run list *)"
+    ]
+  }
+}
