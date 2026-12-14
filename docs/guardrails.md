@@ -17,10 +17,8 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **One config per check, run at every layer** (§2). Review. Met today because the main CI job and the Claude hook only call `task`, and the flag job runs `.github/guardrail-flag/match.sh`, whose self-test `task test` runs; the flag marks any PR that changes a CI workflow.
 
 ## ADR-0002: Data access
-- **The `pgxpool.Pool` is opened in `main`** (§1). Review, until #43.
 - **No cross-schema SQL** (§2): sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes it visible in review. A check arrives with the first outpost (phase 4), when a domain may move to its own database.
 - **IDs are UUIDv7 in a `uuid` column** (§3) and **money is `bigint` cents with a `CHECK`** (§4). Review, until a schema-convention check against the migrated database lands (#32).
-- **Timeouts in migrations that only create tables** (§5): squawk requires them only before a lock on an existing table. Review, until #43.
 - **One currency, USD, and `subtotal_cents` is a snapshot taken at placement** (amendment 2026-12-13). Review.
 - **`price_cents` is an integer in JSON** (§4) and **Go IDs are `uuid.UUID` outside generated code** (§3). Review.
 
