@@ -11,12 +11,12 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **GitHub Actions pinned to commit SHAs** (§2). Review, until #38 (repo setting); #26 also covers it.
 - **Skipped tests give a reason** (§2). Not built yet, #31.
 - **Dependency and secret scanning** (§2). Not built yet, #26.
-- **The guardrail-change flag** (§2). Not built yet, #36.
+- **The guardrail-change flag's trigger, label and comment calls have no committed self-test** (§2). Its matcher does (`.github/guardrail-flag/match_test.sh`), but the workflow runs only from `main`'s copy (`pull_request_target`), so no fixture PR can exercise the rest in CI. To be break-tested by hand with throwaway PRs after merge (result posted on #36). Review: the brigade-review guardrails lens.
 - **Mutation testing** (§2). Not built yet, arrives in P2 with the ledger (`docs/roadmap.md`).
 - **Signed images** (§2). Not built yet, no phase yet.
 - **No mocked database** (§3). Review, until #38.
 - **Test each behavior at the lowest level that can catch it** (§3). Review: the tests lens; no reasonable automated check.
-- **One config per check, run at every layer** (§2). Review. Met today because CI and the Claude hook only call `task`; #36's flag will mark CI workflow changes.
+- **One config per check, run at every layer** (§2). Review. Met today because the main CI job and the Claude hook only call `task`, and the flag job runs `.github/guardrail-flag/match.sh`, whose self-test `task test` runs; the flag marks any PR that changes a CI workflow.
 
 ## ADR-0002: Data access
 - **The `pgxpool.Pool` is opened in `main`** (§1). Review, until #43.

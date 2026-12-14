@@ -41,7 +41,7 @@ Fresh lenses and a fresh judge, with `Pass: check`, on the whole branch, so the 
 After the last pass, the owner may approve edits: a to-owner item, an answer to a pre-merge question, or anything else. Run a check pass on them, the same way, if any of those edits:
 
 - changes a file that triggers all six lenses (Before the review, step 4),
-- changes a guardrail file (anything that configures, defines or runs a check: linter, squawk and sqlc config, `Taskfile.yml`, `mise.toml`, `.github/workflows/`, archtest, hooks, `.claude/skills/`) or anything in `docs/adr/`, or
+- changes a guardrail file (a path in the one list in `.github/guardrail-flag/match.sh`, or anything else that configures, defines or runs a check) or anything in `docs/adr/`, or
 - is a large fix (`reviewer.md`).
 
 Run it as the check pass if none has run yet, or else as the second check pass, with every earlier pass's decisions in the judge prompt. If an edit touches `docs/adr/`, run Before the review step 3 again and update the matrix in the PR description. An edit that meets none of these, and any edit made after the second check pass, goes on the report's "Made after the last pass, not agent-reviewed" line. The check pass runs at most twice.
