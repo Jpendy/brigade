@@ -22,10 +22,8 @@ The first tables arrive with #15 (restaurants and menu items). They set patterns
 
 ### 2. Domains, schemas and the import rule
 - The core is split by **capability, not by actor**. Each domain is a package under `internal/` that owns its Postgres **schema**, its `queries.sql` and its generated db package. The first is `catalog` (what customers browse and buy: restaurants and menu items). Restaurant-side work that isn't browsing goes to the domain that owns that job: accepting orders to `orders`, payouts to `ledger`, accounts to `identity`.
-- **Enforced:** only the owning domain may import its generated db package (depguard in `.golangci.yml`; one rule per domain). Other domains call the owning domain's Go functions.
-- **Not yet enforced:** sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes that visible in review; a check arrives with the first outpost (phase 4), when a domain may move to its own database.
+- Only the owning domain may import its generated db package; other domains call the owning domain's Go functions.
 - Cross-schema foreign keys are allowed while domains share one database.
-- `cmd/brigade` only wires: it opens the pool and calls each domain's `Register`, which adds that domain's routes.
 
 ### 3. IDs
 - **UUIDv7 in a native `uuid` column**, default `uuidv7()` (built into Postgres 18). Time-sorted like ULID, so inserts stay at the right edge of the B-tree index (W6), at 16 bytes and a standard type. The app can generate one in Go (`uuid.NewV7`) when it needs the ID before the insert.
@@ -38,6 +36,10 @@ The first tables arrive with #15 (restaurants and menu items). They set patterns
 ### 5. Migrations
 - Every migration starts with `SET LOCAL lock_timeout` and `SET LOCAL statement_timeout`, so a migration that can't get its lock fails fast instead of stalling the queries queued behind it. Atlas runs each file in a transaction, so `SET LOCAL` covers just that file. Squawk enforces it before any statement that locks an existing table; a migration that only creates new tables passes without it, but the convention still applies.
 - Squawk, not `atlas migrate lint`, lints migrations: Atlas lint needs a paid account since v0.38.
+
+### Enforcement
+- **Enforced in CI:** pgx only, with no `database/sql` or ORM (§1, depguard `pgx-only`); generated code matches the SQL (§1, `sqlc diff`); the db-package import rule (§2, depguard, one rule per domain); migration timeouts (§5, squawk).
+- **Not enforced:** cross-schema SQL (§2): sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes that visible in review; a check arrives with the first outpost (phase 4), when a domain may move to its own database. UUIDv7 `uuid` IDs (§3) and `bigint` cents with a `CHECK` (§4): review, until a schema-convention check against the migrated database lands (#32). `int64` `price_cents` in JSON (§4) and Go IDs as `uuid.UUID` outside generated code (§3): review.
 
 ## Consequences
 
@@ -55,3 +57,4 @@ The first tables arrive with #15 (restaurants and menu items). They set patterns
 
 - **2026-12-13:** The one currency is USD, with no currency column until a second currency is needed. Orders store `subtotal_cents`, computed once at placement as a snapshot of what was charged, not recomputed from the lines (#19).
 - **2026-12-13:** What goes inside a domain (transport, service and repository layers, the types of each, and where each kind of rule lives) is ADR-0003. §2 still sets the boundary between domains (#19).
+- **2026-12-13:** A new Enforcement section lists which rules CI checks and which are review-only, with the ticket that will check each (ADR-0001 §2). The wiring sentence in §2 is removed: ADR-0003 §5 owns wiring, and the two had drifted apart (#29).

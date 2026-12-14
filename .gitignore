@@ -1,1 +1,4 @@
 /bin/
+# Local secrets and per-user agent settings: never committed.
+.env
+.claude/settings.local.json

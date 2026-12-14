@@ -23,10 +23,10 @@ func TestHealth(t *testing.T) {
 		wantCode int
 		wantBody string
 	}{
-		{name: "livez ok", db: fakePinger{}, method: http.MethodGet, path: "/livez", wantCode: http.StatusOK, wantBody: `{"status":"ok"}`},
-		{name: "livez ok while database is down", db: fakePinger{err: errors.New("down")}, method: http.MethodGet, path: "/livez", wantCode: http.StatusOK, wantBody: `{"status":"ok"}`},
-		{name: "readyz ok", db: fakePinger{}, method: http.MethodGet, path: "/readyz", wantCode: http.StatusOK, wantBody: `{"status":"ok"}`},
-		{name: "readyz unavailable when database is down", db: fakePinger{err: errors.New("down")}, method: http.MethodGet, path: "/readyz", wantCode: http.StatusServiceUnavailable, wantBody: `{"status":"unavailable"}`},
+		{name: "livez ok", db: fakePinger{}, method: http.MethodGet, path: "/livez", wantCode: http.StatusOK, wantBody: `{"status":"ok"}` + "\n"},
+		{name: "livez ok while database is down", db: fakePinger{err: errors.New("down")}, method: http.MethodGet, path: "/livez", wantCode: http.StatusOK, wantBody: `{"status":"ok"}` + "\n"},
+		{name: "readyz ok", db: fakePinger{}, method: http.MethodGet, path: "/readyz", wantCode: http.StatusOK, wantBody: `{"status":"ok"}` + "\n"},
+		{name: "readyz unavailable when database is down", db: fakePinger{err: errors.New("down")}, method: http.MethodGet, path: "/readyz", wantCode: http.StatusServiceUnavailable, wantBody: `{"status":"unavailable"}` + "\n"},
 		{name: "POST is not allowed", db: fakePinger{}, method: http.MethodPost, path: "/livez", wantCode: http.StatusMethodNotAllowed},
 	}
 

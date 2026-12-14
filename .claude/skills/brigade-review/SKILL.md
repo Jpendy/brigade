@@ -19,7 +19,8 @@ The review never commits. "The change" is the working tree against the point whe
 
 1. Know the ticket number, from the session or the branch name. If neither gives it, ask the owner.
 2. Record the starting size: `git diff --merge-base <base> --shortstat`.
-3. Choose the lenses from `git diff --merge-base <base> --name-only` and the untracked files. If any changed file is program code (Go, TypeScript, SQL, proto, GraphQL schema, shell or PowerShell scripts) or a GitHub Actions workflow (`.github/workflows/`, which runs commands and handles secrets), run all six. If the change is only docs and config (Markdown, YAML, JSON, TOML, Dockerfiles and the like), run rules, simplicity and guardrails: a config change can add, loosen or duplicate a check.
+3. If the change touches `docs/adr/`, run the brigade-audit skill's `guardrails` mode (ADR-0001, section 1) and put its matrix in the PR description.
+4. Choose the lenses from `git diff --merge-base <base> --name-only` and the untracked files. If any changed file is program code (Go, TypeScript, SQL, proto, GraphQL schema, shell or PowerShell scripts) or a GitHub Actions workflow (`.github/workflows/`, which runs commands and handles secrets), run all six. If the change is only docs and config (Markdown, YAML, JSON, TOML, Dockerfiles and the like), run rules, simplicity and guardrails: a config change can add, loosen or duplicate a check.
 
 ## Fix once: the review pass
 
