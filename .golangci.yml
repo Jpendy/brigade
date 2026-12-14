@@ -71,4 +71,3 @@ formatters:
   enable:
     - gofmt
     - goimports
-# break test for #36, throwaway
