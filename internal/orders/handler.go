@@ -70,7 +70,7 @@ func (req placeRequest) validate() string {
 func (req placeRequest) toPlaceOrder() placeOrder {
 	in := placeOrder{CustomerID: req.CustomerID, RestaurantID: req.RestaurantID, Items: make([]placeItem, 0, len(req.Items))}
 	for _, it := range req.Items {
-		in.Items = append(in.Items, placeItem{MenuItemID: it.MenuItemID, Quantity: it.Quantity})
+		in.Items = append(in.Items, placeItem(it))
 	}
 	return in
 }

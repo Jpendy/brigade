@@ -165,26 +165,28 @@ Each phase opens with a problem the simulator or a fault can show.
 
 Tooling: real enterprise tools, each added in the phase that needs it. Draft order:
 - **Day one:** Docker + Compose, GitHub Actions, golangci-lint, Atlas migrations (apply and validate) + squawk (migration lint; Atlas lint needs a paid account since v0.38), sqlc (typed queries, `sqlc diff` in CI), depguard architecture rules (ADR-0002), Taskfile, mise (one pinned version per tool, local and CI)
-- **P1:** kind or k3d, Helm + Kustomize, Tilt, Gateway API (not ingress-nginx, retired in 2026), Prometheus/Grafana/Tempo/Loki, k6
-- **P2:** Stripe test mode + Connect, SOPS or External Secrets
+- **P0, still open:** Claude hooks (#33), the guardrail-change flag (#36), govulncheck and dependency updates (#26)
+- **P1:** kind, Helm + Kustomize, Tilt, Envoy Gateway on the Gateway API (not ingress-nginx, retired in 2026), Prometheus/Grafana/Tempo/Loki, k6
+- **P2:** Stripe test mode + Connect, SOPS or External Secrets, mutation testing (with the ledger)
 - **P3:** Kafka (Strimzi) + Apicurio
 - **P4:** Redis/Valkey, gRPC + buf
 - **P5:** GraphQL Yoga or Apollo + graphql-inspector or Hive
 - **P6:** CloudNativePG, OpenSearch, S3-compatible store
 - **P7:** HPA + KEDA, PgBouncer
 - **P8:** Argo CD, Argo Rollouts, OpenFeature
-- **Optional:** a small cloud cluster for a live demo
 
-### Environments (draft)
+### Environments (decided)
+The app depends only on Kubernetes, the S3 API and Postgres, so only the infra layer differs per cloud, with one Terraform folder per cloud. Images are multi-arch (arm64 + amd64).
+
 Parity: the same images and manifests in both places, with small per-environment overrides.
 - **Local:** kind on Docker Desktop (WSL2). Machine: 32 GB RAM, Ryzen 9 9900X 12C/24T, 793 GB free, so the whole stack fits. WSL2 (Ubuntu) and Docker Desktop 4.102 were installed 2026-12-11.
 - **AWS (us-west-2):** EKS built by Terraform, RDS Postgres, S3 + CloudFront, ECR, Secrets Manager + External Secrets, GitHub Actions → AWS via OIDC, Envoy Gateway behind an NLB, cert-manager on a subdomain of pendergraftsoftware.com, Karpenter in P7. Kafka and Redis run in the cluster (MSK is too expensive).
 - **Cost:** about $250–400/mo if always on. Plan: ephemeral, `terraform apply` for a session and `destroy` after. Budget alarm on day one.
-- **When:** the first slice goes to AWS at the end of P1 (walking skeleton), then a redeploy at each phase milestone.
-- **Cheaper tier (proposal):** an always-on demo with a live link on Oracle Cloud Always Free (OKE, ARM, 4 CPU / 24 GB, $0). Fallback: Hetzner + k3s (~$20–40/mo). AWS stays ephemeral as the enterprise proof. Only the infra layer differs per cloud: the app depends on just Kubernetes, the S3 API and Postgres, with one Terraform folder per cloud. Needs multi-arch images (arm64 + amd64). The free tier runs a slimmer stack (small OpenSearch, or Postgres full-text).
+- **When (proposed):** the first slice goes to AWS at the end of P1 (walking skeleton), then a redeploy at each phase milestone.
+- **Always-on demo:** a live link on Oracle Cloud Always Free (OKE, ARM, 4 CPU / 24 GB, $0). Fallback: Hetzner + k3s (~$20–40/mo). AWS stays ephemeral as the enterprise proof. The free tier runs a slimmer stack (small OpenSearch, or Postgres full-text).
 - **AWS account setup first:** root MFA, an IAM Identity Center admin, a budget alarm, maybe a separate account for the project.
 
-Guardrails grow alongside: each new boundary (REST, gRPC, Kafka, GraphQL, migrations) gets its contract check in the same phase it appears.
+Guardrails grow alongside: each new boundary gets its contract check (ADR-0001, section 2).
 
 ---
 

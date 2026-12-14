@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -77,6 +78,9 @@ func TestOrdersAPI(t *testing.T) {
 			t.Fatalf("status = %d, want 201; body %s", rec.Code, rec.Body)
 		}
 		placed := decode(t, rec)
+		if placed.CustomerID != customerID || placed.RestaurantID != burgerID {
+			t.Errorf("customer %s, restaurant %s; want %s, %s", placed.CustomerID, placed.RestaurantID, customerID, burgerID)
+		}
 		if want := int64(2*1150 + 450); placed.SubtotalCents != want {
 			t.Errorf("subtotal = %d, want %d", placed.SubtotalCents, want)
 		}
@@ -91,7 +95,7 @@ func TestOrdersAPI(t *testing.T) {
 		if rec.Code != http.StatusOK {
 			t.Fatalf("GET status = %d, want 200; body %s", rec.Code, rec.Body)
 		}
-		if got := decode(t, rec); got.SubtotalCents != placed.SubtotalCents || len(got.Items) != 2 || got.CustomerID != customerID {
+		if got := decode(t, rec); !reflect.DeepEqual(got, placed) {
 			t.Errorf("read back %+v, want the placed order %+v", got, placed)
 		}
 	})
@@ -149,6 +153,22 @@ func TestOrdersAPI(t *testing.T) {
 		}
 		if len(body.MenuItemIDs) != 1 || body.MenuItemIDs[0] != truffleBurger {
 			t.Errorf("menu_item_ids = %v, want [%s]", body.MenuItemIDs, truffleBurger)
+		}
+	})
+
+	t.Run("a database failure is a 500 that hides the cause", func(t *testing.T) {
+		// A cancelled context makes every query fail, as a lost database would.
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		for _, r := range []*http.Request{
+			httptest.NewRequest(http.MethodPost, ordersPath, strings.NewReader(`{"customer_id":"`+customerID+`","restaurant_id":"`+burgerID+`",`+items(fries, "1")+`}`)),
+			httptest.NewRequest(http.MethodGet, "/orders/"+unknownID, nil),
+		} {
+			rec := httptest.NewRecorder()
+			mux.ServeHTTP(rec, r.WithContext(ctx))
+			if rec.Code != http.StatusInternalServerError || rec.Body.String() != `{"error":"internal error"}`+"\n" {
+				t.Errorf("%s %s: status %d, body %q; want 500 and the generic error", r.Method, r.URL.Path, rec.Code, rec.Body)
+			}
 		}
 	})
 

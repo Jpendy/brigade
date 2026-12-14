@@ -3,7 +3,8 @@ version: "3"
 
 vars:
   # One Postgres version for local dev, the migration checks and the integration tests.
-  POSTGRES_TAG: 18.7-alpine
+  PG_VERSION: "18.7"
+  POSTGRES_TAG: "{{.PG_VERSION}}-alpine"
   # Local dev database from compose.yaml. Override with DATABASE_URL in the environment.
   DATABASE_URL: '{{.DATABASE_URL | default "postgres://brigade:brigade@localhost:5432/brigade?sslmode=disable"}}'
 
@@ -23,7 +24,7 @@ tasks:
     cmds:
       # No search_path in the dev URL: each domain owns its own schema, so Atlas works at database scope.
       - atlas migrate validate --dir file://migrations --dev-url "docker://postgres/{{.POSTGRES_TAG}}/dev"
-      - squawk 'migrations/*.sql'
+      - squawk --pg-version {{.PG_VERSION}} 'migrations/*.sql'
 
   generate:
     desc: Generate typed Go from the SQL queries (sqlc)

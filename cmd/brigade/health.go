@@ -5,6 +5,8 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/Jpendy/brigade/internal/httpjson"
 )
 
 // readyTimeout bounds the database ping, so a hung database fails the readiness check quickly
@@ -19,7 +21,7 @@ type pinger interface {
 // handleLivez reports that the process is up. It checks no dependencies on purpose:
 // a failing liveness check restarts the pod, and a database outage shouldn't restart every pod.
 func handleLivez(w http.ResponseWriter, _ *http.Request) {
-	writeStatus(w, http.StatusOK, "ok")
+	httpjson.Write(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 // handleReadyz reports whether the service can do its job: here, whether Postgres answers.
@@ -31,15 +33,9 @@ func handleReadyz(db pinger) http.HandlerFunc {
 		if err := db.Ping(ctx); err != nil {
 			// The cause goes to the log, not the response: probes only need the status.
 			slog.Warn("readiness check failed", "err", err)
-			writeStatus(w, http.StatusServiceUnavailable, "unavailable")
+			httpjson.Write(w, http.StatusServiceUnavailable, map[string]string{"status": "unavailable"})
 			return
 		}
-		writeStatus(w, http.StatusOK, "ok")
+		httpjson.Write(w, http.StatusOK, map[string]string{"status": "ok"})
 	}
-}
-
-func writeStatus(w http.ResponseWriter, code int, status string) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(code)
-	_, _ = w.Write([]byte(`{"status":"` + status + `"}`))
 }
