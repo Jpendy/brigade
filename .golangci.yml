@@ -1,7 +1,7 @@
 version: "2"
 
 linters:
-  # The standard set (errcheck, govet, ineffassign, staticcheck, unused) plus:
+  # Types and linters (ADR-0001 §2). The standard set (errcheck, govet, ineffassign, staticcheck, unused) plus:
   enable:
     - bodyclose
     - depguard
@@ -67,6 +67,7 @@ linters:
       allow-unused: false
 
 formatters:
+  # Types and linters (ADR-0001 §2).
   enable:
     - gofmt
     - goimports

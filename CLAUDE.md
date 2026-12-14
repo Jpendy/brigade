@@ -21,6 +21,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **ADR-0001, how we build:** tiers, the review and merge flow, the audit, guardrail layers and test layers.
 - **ADR-0002, data access:** pgx + sqlc, domain boundaries and schemas, IDs, money, migrations.
 - **ADR-0003, domain structure:** the layers inside a domain, their types, where each rule lives, wiring.
+- **ADR-0004, decision records:** how an ADR changes once accepted, and where enforcement status lives (`docs/guardrails.md`).
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the outposts, and a TypeScript GraphQL BFF.
