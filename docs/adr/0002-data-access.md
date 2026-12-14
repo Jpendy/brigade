@@ -1,6 +1,6 @@
 # ADR-0002: Data access, domain boundaries and data conventions
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-0004
 - **Date:** 2026-12-12
 - **Deciders:** Jake (owner), with Claude
 
@@ -37,10 +37,6 @@ The first tables arrive with #15 (restaurants and menu items). They set patterns
 - Every migration starts with `SET LOCAL lock_timeout` and `SET LOCAL statement_timeout`, so a migration that can't get its lock fails fast instead of stalling the queries queued behind it. Atlas runs each file in a transaction, so `SET LOCAL` covers just that file. Squawk enforces it before any statement that locks an existing table; a migration that only creates new tables passes without it, but the convention still applies.
 - Squawk, not `atlas migrate lint`, lints migrations: Atlas lint needs a paid account since v0.38.
 
-### Enforcement
-- **Enforced in CI:** pgx only, with no `database/sql` or ORM (§1, depguard `pgx-only`); generated code matches the SQL (§1, `sqlc diff`); the db-package import rule (§2, depguard, one rule per domain); migration timeouts (§5, squawk).
-- **Not enforced:** cross-schema SQL (§2): sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes that visible in review; a check arrives with the first outpost (phase 4), when a domain may move to its own database. UUIDv7 `uuid` IDs (§3) and `bigint` cents with a `CHECK` (§4): review, until a schema-convention check against the migrated database lands (#32). `int64` `price_cents` in JSON (§4) and Go IDs as `uuid.UUID` outside generated code (§3): review.
-
 ## Consequences
 
 **Positive**
@@ -58,3 +54,4 @@ The first tables arrive with #15 (restaurants and menu items). They set patterns
 - **2026-12-13:** The one currency is USD, with no currency column until a second currency is needed. Orders store `subtotal_cents`, computed once at placement as a snapshot of what was charged, not recomputed from the lines (#19).
 - **2026-12-13:** What goes inside a domain (transport, service and repository layers, the types of each, and where each kind of rule lives) is ADR-0003. §2 still sets the boundary between domains (#19).
 - **2026-12-13:** A new Enforcement section lists which rules CI checks and which are review-only, with the ticket that will check each (ADR-0001 §2). The wiring sentence in §2 is removed: ADR-0003 §5 owns wiring, and the two had drifted apart (#29).
+- **2026-12-14:** The Enforcement section moved to `docs/guardrails.md` (ADR-0004, #37).

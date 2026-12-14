@@ -1,6 +1,6 @@
 # ADR-0001: How we build: work split, review loop and guardrail layers
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-0004
 - **Date:** 2026-12-11
 - **Deciders:** Jake (owner), with Claude
 
@@ -55,8 +55,6 @@ Each piece of work follows the same flow:
 
 Branch protection on `main` requires CI to pass before anything merges. The local layers exist to make feedback fast, and CI is where rules are actually enforced.
 
-**Layers built so far:** the compiler in the editor (gopls), and CI. Claude hooks are not built yet (#33). Git hooks are an open question, not yet decided.
-
 **What the layers check:**
 
 - **Types and linters:** the Go compiler and golangci-lint, plus TypeScript in strict mode where TypeScript appears.
@@ -64,22 +62,16 @@ Branch protection on `main` requires CI to pass before anything merges. The loca
 - **Generated code at the database boundary:** sqlc generates typed Go from SQL, so a query that doesn't match the schema fails at compile time.
 - **Contract checks** at each boundary, in the phase where that boundary first appears: migration lint, `buf breaking` for gRPC, a schema registry for Kafka, and breaking-change checks for GraphQL.
 - **Tests:** see section 3.
-- **Supply chain:** dependency and secret scanning (not built yet, #26), GitHub Actions pinned to commit SHAs, and signed images (not built yet, no phase yet).
+- **Supply chain:** dependency and secret scanning, GitHub Actions pinned to commit SHAs, and signed images.
 - **Production, the last layer:** SLOs (service-level objectives), alerts, canary releases, feature flags and rollback. Not every bug can be caught before merge, so a bad deploy must be cheap to detect and undo.
 
-**Every rule gets a guardrail.** Every rule an ADR sets is enforced by a check in its cheapest generic form, unless no reasonable check exists. Those rules are listed in the ADR's "Not enforced" line with a reason. Every check we write ourselves (architecture tests, scripts) has a committed self-test proving it fires on a known violation, so a check that stops firing turns CI red. A third-party tool (golangci-lint, squawk) is tested by its maintainers; a change to its config gets a break test shown in the PR instead.
-
-**Not enforced:**
-- The two rules above (every ADR rule has a guardrail or a "Not enforced" entry; every check we write has a self-test). No reasonable automated check exists; the review's guardrail and test lenses catch them.
-- Section 1's process and audit-timing rules (tiers, PR sections, pre-merge questions, owner-only merge, one ticket per PR, when each audit mode runs): review and the owner. The brigade-review skill triggers the `guardrails` mode when an ADR changes.
-- GitHub Actions pinned to commit SHAs: review, until #26.
-- Not built yet: skipped-test reasons (#31), dependency and secret scanning (#26), the guardrail-change flag (#36), mutation testing, signed images.
+**Every rule gets a guardrail.** Every rule an ADR sets is enforced by a check in its cheapest generic form, unless no reasonable check exists. Those rules are listed with a reason in `docs/guardrails.md` (ADR-0004). Every check we write ourselves (architecture tests, scripts) has a committed self-test proving it fires on a known violation, so a check that stops firing turns CI red. A third-party tool (golangci-lint, squawk) is tested by its maintainers; a change to its config gets a break test shown in the PR instead.
 
 **Guardrails protect themselves:**
 
-- A guardrail-change flag: CI labels and annotates any PR that changes a guardrail file (linters, CI workflows, architecture rules, hooks), so the owner sees it before merging (not built yet, #36). CODEOWNERS was skipped: GitHub doesn't let a sole owner approve their own PR, so a required code-owner review would block every guardrail change. Revisit when a second maintainer joins.
-- Suppressions are rejected unless they give a reason: `//nolint` by nolintlint, skipped tests by an architecture test (not built yet, #31).
-- Mutation testing to catch tests that check nothing (not built yet; see the roadmap). It breaks the code on purpose and verifies that some test fails.
+- A guardrail-change flag: CI labels and annotates any PR that changes a guardrail file (linters, CI workflows, architecture rules, hooks), so the owner sees it before merging. CODEOWNERS was skipped: GitHub doesn't let a sole owner approve their own PR, so a required code-owner review would block every guardrail change. Revisit when a second maintainer joins.
+- Suppressions are rejected unless they give a reason: `//nolint` by nolintlint, skipped tests by an architecture test.
+- Mutation testing to catch tests that check nothing. It breaks the code on purpose and verifies that some test fails.
 
 Each tool arrives in the roadmap phase that needs it (see `docs/roadmap.md`).
 
@@ -116,7 +108,7 @@ Mocking the database is avoided because mocked database tests tend to pass while
 
 **Revisit**
 
-The process is expected to change as we learn. Changes go in a new ADR that supersedes this one, or as a dated amendment below.
+The process is expected to change as we learn. How a change is recorded is ADR-0004.
 
 ## Amendments
 
@@ -127,3 +119,4 @@ The process is expected to change as we learn. Changes go in a new ADR that supe
 - **2026-12-13:** Section 2 now says every ADR rule gets a guardrail in its cheapest generic form or a "Not enforced" entry with a reason, and every check we write ourselves gets a committed self-test (a third-party tool's config change gets a break test in its PR). A pattern only review catches isn't enforced, and custom check code proven only by a manual break test can stop firing unnoticed. The review skill gained a test lens and a guardrail lens to check both (#28).
 - **2026-12-13:** Section 1 adds the audit. Per-PR reviews miss drift that builds up across PRs, so a whole-repo audit runs at each phase boundary (`full`) and whenever an ADR changes (`guardrails`) (#29).
 - **2026-12-13:** Section 2 now says which guardrails exist and when the rest arrive, found by the first audit (#29). CODEOWNERS is replaced by a guardrail-change flag in CI, since a sole owner can't approve their own PRs (decided on PR #11, never recorded until now). Mutation testing arrives in P2 with the ledger. Signed images and git hooks are undecided. A "Not enforced" list now covers the rest of this ADR's rules.
+- **2026-12-14:** Section 2's Not enforced list, its built-or-not notes and ticket numbers moved to `docs/guardrails.md`, and Revisit points to ADR-0004 (ADR-0004, #37).
