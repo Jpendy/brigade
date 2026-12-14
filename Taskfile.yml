@@ -54,6 +54,7 @@ tasks:
       CGO_ENABLED: "1" # the race detector needs cgo, so a C compiler (gcc; MinGW-w64 on Windows) must be on PATH
     cmds:
       - go test -race ./...
+      - bash .github/guardrail-flag/match_test.sh # the guardrail-change flag's self-test (ADR-0001 §2)
 
   build:
     desc: Build every binary

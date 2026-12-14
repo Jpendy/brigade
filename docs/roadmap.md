@@ -165,7 +165,7 @@ Each phase opens with a problem the simulator or a fault can show. A phase ends 
 
 Tooling: real enterprise tools, each added in the phase that needs it. Draft order:
 - **Day one:** Docker + Compose, GitHub Actions, golangci-lint, Atlas migrations (apply and validate) + squawk (migration lint; Atlas lint needs a paid account since v0.38), sqlc (typed queries, `sqlc diff` in CI), depguard architecture rules (ADR-0002), Taskfile, mise (one pinned version per tool, local and CI)
-- **P0, still open:** the guardrail-change flag (#36), govulncheck and dependency updates (#26)
+- **P0, still open:** govulncheck and dependency updates (#26)
 - **P1:** kind, Helm + Kustomize, Tilt, Envoy Gateway on the Gateway API (not ingress-nginx, retired in 2026), Prometheus/Grafana/Tempo/Loki, k6
 - **P2:** Stripe test mode + Connect, SOPS or External Secrets, mutation testing (with the ledger)
 - **P3:** Kafka (Strimzi) + Apicurio

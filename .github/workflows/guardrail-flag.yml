@@ -1,0 +1,89 @@
+# Guardrail-change flag (ADR-0001 §2). A sole owner can't approve their own PR, so
+# CODEOWNERS can't guard these files; instead a PR that changes one is labeled and
+# annotated so it can't be missed. It never fails the build.
+#
+# pull_request_target, not pull_request: the job runs from main's copy of this file,
+# so a PR can't edit or delete the flag to dodge it, and fork PRs still get labeled.
+# That trigger gets a write token, so this job must never check out or run PR code:
+# it checks out main's matcher (.github/guardrail-flag/) and reads the PR's changed
+# file names from the API.
+name: Guardrail flag
+
+on:
+  pull_request_target:
+
+permissions: {}
+
+concurrency:
+  group: guardrail-flag-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  flag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # pull_request_target checks out main, never the PR, so this runs main's matcher.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/guardrail-flag
+          persist-credentials: false
+      - name: Flag guardrail changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Old names too, so moving a guardrail file away is flagged.
+          changed=$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)' | sort -u)
+          found=$(printf '%s\n' "$changed" | bash .github/guardrail-flag/match.sh)
+
+          # One warning box per PR in the conversation, found by its marker and edited in place,
+          # so it always lists what the latest push changes.
+          marker='<!-- guardrail-flag -->'
+          ids=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id")
+          id=${ids%%$'\n'*}
+
+          if [ -z "$found" ]; then
+            echo "No guardrail files changed."
+            # A later push reverted every guardrail change: take the flag back down.
+            labeled=$(gh api "repos/$REPO/issues/$PR/labels" --jq 'any(.[]; .name == "guardrail-change")')
+            if [ "$labeled" = true ]; then
+              gh api -X DELETE "repos/$REPO/issues/$PR/labels/guardrail-change" > /dev/null
+            fi
+            if [ -n "$id" ]; then
+              body="$marker
+          > [!NOTE]
+          > **No guardrail change.** An earlier push changed guardrail files; this PR no longer does."
+              gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
+            fi
+            exit 0
+          fi
+
+          gh api -X POST "repos/$REPO/issues/$PR/labels" -f 'labels[]=guardrail-change' > /dev/null
+
+          # File names come from the PR author: encode them as GitHub requires so they
+          # can't break out of the annotation into a workflow command.
+          list=${found//'%'/%25}; list=${list//$'\r'/%0D}; list=${list//$'\n'/%0A}
+          echo "::warning title=Guardrail change::This PR changes guardrail files:%0A$list"
+
+          # Backticks are dropped from the names so none can close the code block.
+          quoted=$(sed 's/^/> /' <<< "${found//\`/}")
+          body="$marker
+          > [!WARNING]
+          > **Guardrail change.** This PR changes guardrail files (ADR-0001 §2). Review them before merging.
+          >
+          > \`\`\`
+          $quoted
+          > \`\`\`"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
