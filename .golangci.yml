@@ -6,6 +6,7 @@ linters:
     - bodyclose
     - depguard
     - errorlint
+    - gochecknoglobals
     - gosec
     - misspell
     - nolintlint
@@ -27,6 +28,15 @@ linters:
               desc: no ORM; write SQL and generate Go with sqlc (ADR-0002)
             - pkg: entgo.io/ent
               desc: no ORM; write SQL and generate Go with sqlc (ADR-0002)
+        no-db-mocks:
+          # ADR-0001 §3: tests that touch the database run against real Postgres (internal/testdb), never a mock.
+          files:
+            - "$all"
+          deny:
+            - pkg: github.com/pashagolub/pgxmock
+              desc: no mocked database; test against real Postgres with internal/testdb (ADR-0001)
+            - pkg: github.com/DATA-DOG/go-sqlmock
+              desc: no mocked database; test against real Postgres with internal/testdb (ADR-0001)
         catalogdb:
           # ADR-0003: only the service layer uses the repository, so the handler never sees db rows.
           files:
@@ -52,6 +62,8 @@ linters:
               desc: the service layer has no HTTP; put it in the domain's handler.go (ADR-0003)
             - pkg: encoding/json
               desc: the service layer has no JSON; put it in the domain's handler.go (ADR-0003)
+            - pkg: github.com/Jpendy/brigade/internal/httpjson
+              desc: the service layer has no HTTP or JSON; put it in the domain's handler.go (ADR-0003)
         handler-layer:
           # ADR-0003: the transport never touches the database, so pgx types and errors
           # (pgx.ErrNoRows, *pgxpool.Pool) can't leak into it. Deny matches by prefix, so this covers pgxpool too.
@@ -65,6 +77,13 @@ linters:
       require-specific: true
       require-explanation: true
       allow-unused: false
+  exclusions:
+    rules:
+      # ADR-0003 §5: no package-level dependencies in internal/ or cmd/; main builds them and passes them in.
+      # gochecknoglobals already allows err-prefixed error sentinels.
+      - path-except: ^(internal|cmd)/
+        linters:
+          - gochecknoglobals
 
 formatters:
   # Types and linters (ADR-0001 §2).

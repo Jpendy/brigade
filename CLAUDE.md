@@ -32,6 +32,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 
 ## Sessions and where facts live
 - **Start of a session:** read the ticket the checked-out branch names, comments included. On `main`, check the open issues on the board instead.
+- **Move the ticket on the Projects board**, which doesn't move cards on its own: In Progress when its branch is created, In Review when the PR opens, Done after merge. `gh project item-edit --project-id PVT_kwHOA6PO6s4BvhUV --id <item id> --field-id PVTSSF_lAHOA6PO6s4BvhUVzhthOo4 --single-select-option-id <option>`, with options In Progress `b17539d5`, In Review `69a31941`, Done `381bf089`. The item id comes from `gh project item-list 1 --owner Jpendy`.
 - **Each fact has one home.** Issues are logs: a ticket's scope, plus decisions made while working on it, posted as comments when they're made. Closed issues are history and never updated. A decision that outlives its ticket moves into the repo in the same PR, next to what it governs (ADR, skill file, code comment), and the issue comment links to it.
 
 ## Working rules
