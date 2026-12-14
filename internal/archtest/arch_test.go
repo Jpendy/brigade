@@ -1,5 +1,6 @@
-// Package archtest checks the domain structure rules that lint can't express (ADR-0003).
-// depguard covers the import rules; this covers file layout, struct tags and cross-domain wiring.
+// Package archtest checks the domain structure (ADR-0003) and data access (ADR-0002) rules that lint can't express.
+// depguard and forbidigo cover the import and call rules; this covers file layout, struct tags, cross-domain wiring and
+// migration timeouts.
 package archtest
 
 import (

@@ -6,6 +6,7 @@ linters:
     - bodyclose
     - depguard
     - errorlint
+    - forbidigo
     - gochecknoglobals
     - gosec
     - misspell
@@ -72,6 +73,14 @@ linters:
           deny:
             - pkg: github.com/jackc/pgx/v5
               desc: the transport has no database access; map domain errors from the service instead (ADR-0003)
+    forbidigo:
+      # ADR-0002 §1: main opens the pgxpool.Pool and passes it in. Type-aware, so aliased and dot imports count.
+      # cmd/ and internal/testdb are allowed (exclusions below).
+      analyze-types: true
+      forbid:
+        - pattern: ^pgxpool\.New(WithConfig)?$
+          pkg: ^github\.com/jackc/pgx/v5/pgxpool$
+          msg: open the pool in main and pass it in (ADR-0002 §1)
     nolintlint:
       # A suppression must name the linter and say why (ADR-0001: guardrails protect themselves).
       require-specific: true
@@ -84,6 +93,10 @@ linters:
       - path-except: ^(internal|cmd)/
         linters:
           - gochecknoglobals
+      # ADR-0002 §1: only main and the test database helper open a pool.
+      - path: ^(cmd/|internal/testdb/)
+        linters:
+          - forbidigo
 
 formatters:
   # Types and linters (ADR-0001 §2).
