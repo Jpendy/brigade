@@ -1,6 +1,6 @@
 ---
 name: brigade-review
-description: Brigade's review from ADR-0001. Before a PR is opened, fresh reviewer agents (lenses) review the whole branch against main, a fresh judge decides what gets fixed, Claude fixes the small items once, and one check pass reviews those fixes. Anything bigger goes to the owner. Produces the review report for the PR description and pre-merge questions to ask the owner in the chat. Use before opening any PR on Brigade, or when the owner asks for a review of the branch.
+description: Brigade's review from ADR-0001. Before a PR is opened, fresh reviewer agents (lenses) review the whole branch against main, a fresh judge decides what gets fixed, Claude fixes the small items once, and one check pass (two at most) reviews those fixes. Anything bigger goes to the owner. Produces the review report for the PR description and pre-merge questions to ask the owner in the chat. Use before opening any PR on Brigade, or when the owner asks for a review of the branch.
 ---
 
 # Brigade review
@@ -30,11 +30,21 @@ The review never commits. "The change" is the working tree against the point whe
    - **Fix now:** fix each one with the judge's fix, or one at least as simple. Fix nothing else, and don't commit. If a fix turns out to be large (as `reviewer.md` defines it) or would weaken a guardrail, it becomes "to owner" instead.
    - **To owner:** bring it to the owner as a design note or a drafted ticket, with the report. It may block the merge.
    - **Rejected and notes:** these go in the report and are not fixed.
-4. If anything was fixed, run the check pass. Otherwise the review is done.
+4. If anything was fixed, run the check pass. Otherwise the review is done, unless the owner approves edits (Owner-approved edits, below).
 
 ## Check once: the check pass
 
-Fresh lenses and a fresh judge, with `Pass: check`, on the whole branch, so the reviewers see the fixes along with everything else. Paste the review pass's judge decisions into the judge prompt. Nothing is fixed in this pass: the judge sends every blocker and should-fix finding to the owner (`judge.md`, step 5). Then the review is done.
+Fresh lenses and a fresh judge, with `Pass: check`, on the whole branch, so the reviewers see the fixes along with everything else. Paste the review pass's judge decisions into the judge prompt. Nothing is fixed in this pass: the judge sends every blocker and should-fix finding to the owner (`judge.md`, step 5). Then the review is done, unless the owner approves edits (below).
+
+## Owner-approved edits
+
+After the last pass, the owner may approve edits: a to-owner item, an answer to a pre-merge question, or anything else. Run a check pass on them, the same way, if any of those edits:
+
+- changes a file that triggers all six lenses (Before the review, step 4),
+- changes a guardrail file (anything that configures, defines or runs a check: linter, squawk and sqlc config, `Taskfile.yml`, `mise.toml`, `.github/workflows/`, archtest, hooks, `.claude/skills/`) or anything in `docs/adr/`, or
+- is a large fix (`reviewer.md`).
+
+Run it as the check pass if none has run yet, or else as the second check pass, with every earlier pass's decisions in the judge prompt. If an edit touches `docs/adr/`, run Before the review step 3 again and update the matrix in the PR description. An edit that meets none of these, and any edit made after the second check pass, goes on the report's "Made after the last pass, not agent-reviewed" line. The check pass runs at most twice.
 
 ### Lens prompt
 
@@ -57,8 +67,8 @@ Do not edit any file, and run nothing that changes the repo, its branches or Git
 Lens reports, verbatim:
 <each report>
 
-Review pass decisions, verbatim:
-<the review pass's decisions in the check pass, or "none" in the review pass>
+Earlier pass decisions, verbatim:
+<every earlier pass's decisions, with the owner's decision on each to-owner item; "none" in the review pass>
 ```
 
 ## Report
@@ -76,12 +86,20 @@ Lenses: <list>. Check pass: yes/no.
 - Notes: <finding>
 
 ### Check pass
-- To owner: <finding>, why
+- To owner: <finding>, why, and the owner's decision
 - Notes: <finding>
+
+### Second check pass: <which edits triggered it, or "not run: no edit met the rule">
+- To owner: <finding>, why, and the owner's decision
+- Notes: <finding>
+
+Made after the last pass, not agent-reviewed: <edits, or "none">
 
 Diff growth from fixes: <start shortstat> → <end shortstat>.
 Not verified: <merged list from the judges>
 ```
+
+If the owner asks for the whole review to run again, repeat these sections under `## Review 1`, `## Review 2` and so on, one per run.
 
 Ask the owner the last judge's pre-merge questions in the chat, never in the PR description (the owner's choice, #4). A pass with zero findings is reported as "no findings", which is a normal, good result. The fixes stay uncommitted, so the owner sees them next to the report and decides when to commit.
 
@@ -95,3 +113,4 @@ Ask the owner the last judge's pre-merge questions in the chat, never in the PR 
 - **No final AI review on the PR in GitHub Actions.** The owner is the independent reviewer here. Revisit if a PR reaches the owner without a real review report, or a bad change gets through the review.
 - **Not "reject fixes more complex than the risk."** That rule would drop real blockers whenever their fix is big. Instead, harm decides *whether* to fix, and complexity decides *how* and *where*: a blocker with a large fix goes to the owner instead of being dropped or forced into this PR.
 - **Fix once, check once, no loop.** The first design looped: up to 3 fixing rounds, stricter each round, with a stop rule and a review-only round. Its round rules were where the bugs were, and fix loops drift toward guards nobody needs. Now Claude fixes once, fresh reviewers check those fixes, and anything the check finds goes to the owner. Every fix is reviewed and nothing loops. Rejected the other way too: having the owner triage every finding in every pass doesn't scale.
+- **Owner-approved edits get a second check only when they're risky** (#34). Code, guardrails, ADRs and large fixes get re-reviewed; wording edits are listed instead. A cap of one extra check keeps it bounded.

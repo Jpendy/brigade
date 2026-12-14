@@ -151,7 +151,7 @@ IDs are bucket letter + row number on the page (T3 = Traffic, row 3).
 
 ## Build phases (draft)
 
-Each phase opens with a problem the simulator or a fault can show.
+Each phase opens with a problem the simulator or a fault can show. A phase ends when its GitHub milestone closes, and the milestone's last ticket is a brigade-audit `full` run (ADR-0001 §1).
 
 0. **First slice.** Go core + Postgres: browse a menu, place an order. Indexes, DB constraints, time-sorted IDs. (D1, R1, W6)
 1. **Make it measurable.** OpenTelemetry + Grafana, simulator v1, run on a local Kubernetes cluster with stateless pods. (F8, T1, T2, N7)
