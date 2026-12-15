@@ -13,7 +13,7 @@ Follow `.claude/skills/brigade-review/judge.md`, read through `auditor.md` in th
 
   Weakening or simplifying a guardrail is never "fix now"; it becomes a ticket. Group findings that one piece of work would fix into one ticket.
 - **Step 6** doesn't apply.
-- **Step 7, pre-merge questions:** about the "fix now" items only, since they are the change the owner merges.
+- **Step 7, explained:** about the "fix now" items only, since they are the change the owner merges.
 
 ## Output
 

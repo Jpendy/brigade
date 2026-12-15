@@ -1,6 +1,6 @@
 ---
 name: brigade-review
-description: Brigade's review from ADR-0001. Before a PR is opened, fresh reviewer agents (lenses) review the whole branch against main, a fresh judge decides what gets fixed, Claude fixes the small items once, and one check pass (two at most) reviews those fixes. Anything bigger goes to the owner. Produces the review report for the PR description and pre-merge questions to ask the owner in the chat. Use before opening any PR on Brigade, or when the owner asks for a review of the branch.
+description: Brigade's review from ADR-0001. Before a PR is opened, fresh reviewer agents (lenses) review the whole branch against main, a fresh judge decides what gets fixed, Claude fixes the small items once, and one check pass (two at most) reviews those fixes. Anything bigger goes to the owner. Produces the review report for the PR description, with a plain-language Explained section, and offers the owner a design walkthrough before merge. Use before opening any PR on Brigade, or when the owner asks for a review of the branch.
 ---
 
 # Brigade review
@@ -19,7 +19,7 @@ The review never commits. "The change" is the working tree against the point whe
 
 1. Know the ticket number, from the session or the branch name. If neither gives it, ask the owner.
 2. Record the starting size: `git diff --merge-base <base> --shortstat`.
-3. If the change touches `docs/adr/`, run the brigade-audit skill's `guardrails` mode (ADR-0001, section 1) and put its matrix in the PR description.
+3. If the change touches `docs/adr/`, run the brigade-audit skill's `guardrails` mode (ADR-0005 §1) and put its matrix in the PR description.
 4. Choose the lenses from `git diff --merge-base <base> --name-only` and the untracked files. If any changed file is program code (Go, TypeScript, SQL, proto, GraphQL schema, shell or PowerShell scripts) or a GitHub Actions workflow (`.github/workflows/`, which runs commands and handles secrets), run all six. If the change is only docs and config (Markdown, YAML, JSON, TOML, Dockerfiles and the like), run rules, simplicity and guardrails: a config change can add, loosen or duplicate a check.
 
 ## Fix once: the review pass
@@ -38,7 +38,7 @@ Fresh lenses and a fresh judge, with `Pass: check`, on the whole branch, so the 
 
 ## Owner-approved edits
 
-After the last pass, the owner may approve edits: a to-owner item, an answer to a pre-merge question, or anything else. Run a check pass on them, the same way, if any of those edits:
+After the last pass, the owner may approve edits: a to-owner item, something from the design walkthrough, or anything else. Run a check pass on them, the same way, if any of those edits:
 
 - changes a file that triggers all six lenses (Before the review, step 4),
 - changes a guardrail file (a path in the one list in `.github/guardrail-flag/match.sh`, or anything else that configures, defines or runs a check) or anything in `docs/adr/`, or
@@ -73,11 +73,14 @@ Earlier pass decisions, verbatim:
 
 ## Report
 
-Put this in the PR description, under the ADR-0001 sections (what changed and why, the non-obvious parts, what Claude is unsure about, how it was tested).
+The PR description has these sections: what changed and why, the non-obvious parts, what Claude is unsure about (so the owner knows where to look), and how it was tested. The review report goes under them:
 
 ```
 ## Review
 Lenses: <list>. Check pass: yes/no.
+
+### Explained
+<the last judge's Explained items>
 
 ### Review pass
 - Fixed: <judge ID> <level>: <finding> → <fix>
@@ -101,7 +104,7 @@ Not verified: <merged list from the judges>
 
 If the owner asks for the whole review to run again, repeat these sections under `## Review 1`, `## Review 2` and so on, one per run.
 
-Ask the owner the last judge's pre-merge questions in the chat, never in the PR description (the owner's choice, #4). A pass with zero findings is reported as "no findings", which is a normal, good result. The fixes stay uncommitted, so the owner sees them next to the report and decides when to commit.
+Before merge, ask the owner once, in the chat: "Do you want a design walkthrough or conversation about what this PR is accomplishing or updating?" On yes, walk through it; on no, skip it. Ask it once per PR, not after each pass. A pass with zero findings is reported as "no findings", which is a normal, good result. The fixes stay uncommitted, so the owner sees them next to the report and decides when to commit.
 
 ## Why it works this way
 
@@ -113,4 +116,5 @@ Ask the owner the last judge's pre-merge questions in the chat, never in the PR 
 - **No final AI review on the PR in GitHub Actions.** The owner is the independent reviewer here. Revisit if a PR reaches the owner without a real review report, or a bad change gets through the review.
 - **Not "reject fixes more complex than the risk."** That rule would drop real blockers whenever their fix is big. Instead, harm decides *whether* to fix, and complexity decides *how* and *where*: a blocker with a large fix goes to the owner instead of being dropped or forced into this PR.
 - **Fix once, check once, no loop.** The first design looped: up to 3 fixing rounds, stricter each round, with a stop rule and a review-only round. Its round rules were where the bugs were, and fix loops drift toward guards nobody needs. Now Claude fixes once, fresh reviewers check those fixes, and anything the check finds goes to the owner. Every fix is reviewed and nothing loops. Rejected the other way too: having the owner triage every finding in every pass doesn't scale.
+- **An explanation and a walkthrough offer, not a quiz** (ADR-0005 §2). Pre-merge questions quizzed the owner on implementation details seconds after Claude wrote them, and taught nothing (#52). The Explained section covers the tricky parts in writing, and the walkthrough happens when the owner wants it.
 - **Owner-approved edits get a second check only when they're risky** (#34). Code, guardrails, ADRs and large fixes get re-reviewed; wording edits are listed instead. A cap of one extra check keeps it bounded.

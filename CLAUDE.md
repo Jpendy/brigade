@@ -18,10 +18,11 @@ The plan, every pattern's rating and the tooling order are in `docs/roadmap.md`.
 
 ## Decision records
 ADRs live in `docs/adr/` and are the source of truth for how we work and why. Read the relevant ADR before acting; don't restate ADR content here.
-- **ADR-0001, how we build:** tiers, the review and merge flow, the audit, guardrail layers and test layers.
+- **ADR-0001, how we build:** tiers, guardrail layers and test layers. Its process steps are replaced by ADR-0005.
 - **ADR-0002, data access:** pgx + sqlc, domain boundaries and schemas, IDs, money, migrations.
 - **ADR-0003, domain structure:** the layers inside a domain, their types, where each rule lives, wiring.
 - **ADR-0004, decision records:** how an ADR changes once accepted, and where enforcement status lives (`docs/guardrails.md`).
+- **ADR-0005, process principles:** replaces ADR-0001 §1 with principles; the procedure lives in the brigade-review and brigade-audit skills.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the outposts, and a TypeScript GraphQL BFF.
@@ -36,6 +37,6 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **Each fact has one home.** Issues are logs: a ticket's scope, plus decisions made while working on it, posted as comments when they're made. Closed issues are history and never updated. A decision that outlives its ticket moves into the repo in the same PR, next to what it governs (ADR, skill file, code comment), and the issue comment links to it.
 
 ## Working rules
-- Before opening any PR, run the brigade-review skill (`.claude/skills/brigade-review/SKILL.md`) on the branch and put its review report in the PR description. Ask the pre-merge questions in the chat, not in the PR.
+- Before opening any PR, run the brigade-review skill (`.claude/skills/brigade-review/SKILL.md`) on the branch and put its review report in the PR description. Before merge, offer the owner a design walkthrough in the chat, as the skill says.
 - Check with the owner before any install or system change.
 - Explain unfamiliar infra/AWS pieces when they come up; the owner asked for help filling gaps.

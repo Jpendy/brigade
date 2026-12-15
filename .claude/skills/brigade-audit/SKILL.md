@@ -1,13 +1,13 @@
 ---
 name: brigade-audit
-description: Brigade's audit from ADR-0001. Fresh agents audit the whole repo on main, not a diff, to catch drift that per-PR reviews miss. Two modes. `full` runs every brigade-review lens over the whole repo plus coherence, drift and process lenses, and a judge sorts findings into fixes for this branch and new tickets. `guardrails` builds the enforcement matrix only (every ADR rule → its check → the check's self-test → the speeds it runs at), with gaps marked. Use when ADR-0001 calls for an audit, or when the owner asks for one.
+description: Brigade's audit from ADR-0001. Fresh agents audit the whole repo on main, not a diff, to catch drift that per-PR reviews miss. Two modes. `full` runs every brigade-review lens over the whole repo plus coherence, drift and process lenses, and a judge sorts findings into fixes for this branch and new tickets. `guardrails` builds the enforcement matrix only (every ADR rule → its check → the check's self-test → the speeds it runs at), with gaps marked. Use when ADR-0005 calls for an audit, or when the owner asks for one.
 ---
 
 # Brigade audit
 
 A review sees one diff. The audit sees the whole repo, so it catches what builds up across PRs: two domains solving one problem two ways, a past decision that later code broke, an ADR that no longer matches the code.
 
-ADR-0001, section 1 says when each mode runs.
+`full` runs at the end of each roadmap phase (the milestone's last ticket) and on demand. `guardrails` runs whenever an ADR changes (brigade-review step 3) and on demand. ADR-0005 §1 sets the principle.
 
 The files in this folder:
 

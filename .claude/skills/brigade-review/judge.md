@@ -24,7 +24,7 @@ Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and
    - **Check pass:** nothing is fixed. Every blocker and should-fix finding goes to the owner, including problems in code a review fix added.
    - **Guardrails:** weakening or simplifying a guardrail is never a fix in the review. A finding whose only fix would do that goes to the owner.
 6. **Earlier pass decisions** (check passes only). A finding an earlier pass rejected, or the owner decided, stays settled unless new evidence makes it a blocker.
-7. **Pre-merge questions.** Write 2–3 pointed questions for the owner about this change: the parts that are hardest to understand or easiest to get wrong. Each one can be answered from the code, and none is a yes/no question or trivia.
+7. **Explained.** For the parts of the change that are hardest to understand or easiest to get wrong, write a short plain-language explanation: what each one does and why it's built this way. Explain, don't quiz. Leave out anything a reader can see at a glance in the diff.
 
 ## Output
 
@@ -43,8 +43,8 @@ Read `reviewer.md` in this folder: its levels, trust-boundary rule, fix size and
 ### Notes
 - J<k>: <note>.
 
-### Pre-merge questions
-1. ...
+### Explained
+- <part>: <what it does and why>
 
 ### Not verified
 - <merged from the lenses>
