@@ -1,5 +1,5 @@
 name: Ticket
-description: One unit of work, in the format ADR-0005 sets.
+description: One unit of work, in the format ADR-0005 sets. Claude drafts it; the owner edits and approves it.
 title: ""
 body:
   - type: textarea
@@ -33,7 +33,7 @@ body:
     id: design-note
     attributes:
       label: Design note covers
-      description: The open design questions to settle before any code (ADR-0005). Leave empty if the ticket needs no design note.
+      description: The open design questions to settle before any code (ADR-0005). For each one, Claude proposes the options, a pick and the reasons, and the owner pushes back until both agree. Leave empty if the ticket needs no design note.
   - type: textarea
     id: out-of-scope
     attributes:
