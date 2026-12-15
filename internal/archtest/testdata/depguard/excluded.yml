@@ -1,0 +1,17 @@
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        shopdb:
+          files:
+            - "$all"
+            - "!**/internal/shop/service.go"
+          deny:
+            - pkg: github.com/Jpendy/brigade/internal/shop/shopdb
+  exclusions:
+    rules:
+      - path: handler.go
+        linters:
+          - depguard

@@ -1,0 +1,3 @@
+package extrafile
+
+func helper() {}

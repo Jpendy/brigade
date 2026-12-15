@@ -16,27 +16,78 @@ const fixtures = "testdata/internal"
 
 func TestFindDomainsFindsFixtures(t *testing.T) {
 	got := findDomains(t, fixtures)
-	// dbonly has no Register, so it is found only through its dbonlydb package.
-	want := []string{"builder", "dbonly", "layered", "noservice", "tagged"}
+	// noregister has no Register and no db package, so it is found only through its handler.go and service.go.
+	want := []string{"builder", "dbonly", "extrafile", "handlerreach", "layered", "leakyrows", "noregister", "noservice", "registerinservice", "tagged"}
 	if !slices.Equal(got, want) {
 		t.Errorf("findDomains = %v, want %v", got, want)
 	}
 }
 
 func TestCheckDomainFlagsFixtures(t *testing.T) {
-	cases := map[string]string{
-		"layered":   "",
-		"dbonly":    "missing handler.go",
-		"noservice": "missing service.go",
-		"tagged":    "has a struct tag",
+	cases := []struct {
+		domain string
+		want   string // a substring of every problem
+		n      int
+	}{
+		{"layered", "", 0},
+		{"dbonly", "missing handler.go", 1},
+		{"noservice", "missing service.go", 1},
+		{"tagged", "has a struct tag", 1},
+		{"extrafile", "has extra.go", 1},
+		{"noregister", "doesn't declare Register", 1},
+		{"registerinservice", "doesn't declare Register", 1},
+		// The wrapped row, the embedded and aliased Queries and the signature are flagged; the named Queries field is not.
+		{"leakyrows", "outside a function body", 4},
+		{"handlerreach", "handler.go:9 uses the service's q field", 1},
 	}
-	for domain, want := range cases {
-		problems := checkDomain(filepath.Join(fixtures, domain))
+	for _, c := range cases {
+		problems := checkDomain(filepath.Join(fixtures, c.domain))
+		ok := len(problems) == c.n
+		for _, p := range problems {
+			ok = ok && strings.Contains(p, c.want)
+		}
+		if !ok {
+			t.Errorf("%s: want %d problems containing %q, got %v", c.domain, c.n, c.want, problems)
+		}
+	}
+}
+
+func TestDepguardProblemsFlagsFixtures(t *testing.T) {
+	cases := map[string]string{
+		"ok.yml":       "",
+		"missing.yml":  "no depguard rule denies",
+		"negation.yml": "no depguard rule denies",
+		"disabled.yml": "isn't in linters.enable",
+		"excluded.yml": "exclusion rule turns depguard off",
+	}
+	for name, want := range cases {
+		cfg, err := fs.ReadFile(os.DirFS("testdata/depguard"), name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		problems := depguardProblems(t, cfg, "shop")
 		switch {
 		case want == "" && len(problems) > 0:
-			t.Errorf("%s: want no problems, got %v", domain, problems)
+			t.Errorf("%s: want no problems, got %v", name, problems)
 		case want != "" && (len(problems) != 1 || !strings.Contains(problems[0], want)):
-			t.Errorf("%s: want one problem containing %q, got %v", domain, want, problems)
+			t.Errorf("%s: want one problem containing %q, got %v", name, want, problems)
+		}
+	}
+}
+
+func TestSkipProblemsFlagsFixture(t *testing.T) {
+	problems, err := skipProblems("testdata/skips/skips_test.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Skip(), Skip("  ") and Skipf("") give no reason, and SkipNow can't; the two calls with reasons pass.
+	want := []string{"line 11: Skip has no reason", "line 12: Skip has no reason", "line 13: Skipf has no reason", "line 14: SkipNow"}
+	if len(problems) != len(want) {
+		t.Fatalf("want %d problems, got %v", len(want), problems)
+	}
+	for i, w := range want {
+		if !strings.HasPrefix(problems[i], w) {
+			t.Errorf("problem %d: want prefix %q, got %q", i, w, problems[i])
 		}
 	}
 }

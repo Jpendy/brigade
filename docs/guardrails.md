@@ -8,7 +8,7 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 ## ADR-0001: How we build
 - **The tier table: who writes each tier and how deeply the owner reviews it** (§1, kept by ADR-0005 §1). Review and the owner: no reasonable automated check.
 - **Every ADR rule has a check or an entry here, and every check we write has a self-test** (§2). Review: the brigade-review guardrail and test lenses, and the brigade-audit `guardrails` matrix. #41 adds a CI check for the first half.
-- **Skipped tests give a reason** (§2). Not built yet, #31.
+- **Skipping tests with `go test -skip` or `-run` in the Taskfile or CI** (§2). Review: the guardrail flag marks any change to those files. archtest checks only `Skip` calls in test files.
 - **Dependency and secret scanning** (§2). Not built yet, #26.
 - **The guardrail-change flag's trigger, label and comment calls have no committed self-test** (§2). Its matcher does (`.github/guardrail-flag/match_test.sh`), but the workflow runs only from `main`'s copy (`pull_request_target`), so no fixture PR can exercise the rest in CI. To be break-tested by hand with throwaway PRs after merge (result posted on #36). Review: the brigade-review guardrails lens.
 - **Mutation testing** (§2). Not built yet, arrives in P2 with the ledger (`docs/roadmap.md`).
@@ -26,7 +26,6 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Package per domain** (§1) and **caller-defined interfaces** (§4). Review.
 - **Plain conversions when fields match** (§2), **each kind of rule in its one home** (§3), and **no business rules or transactions in the transport** (§1). Review: no reasonable automated check.
 - **`Register` takes only the service** (§5). Review.
-- **Every domain's db package has its depguard rule, service signatures never carry db rows, a domain has no non-test Go files besides `handler.go` and `service.go`, and `Register` lives in `handler.go`** (§1, §5). Review, until archtest covers them (#31).
 
 ## ADR-0004: How decisions are recorded
 - **An accepted ADR's body is never edited** (§1). Review: the brigade-review rules lens and the brigade-audit drift lens, until #42.
