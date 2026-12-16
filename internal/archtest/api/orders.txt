@@ -1,0 +1,28 @@
+# The exported API of internal/orders (ADR-0006 §3). Generated; regenerate with UPDATE_API=1 go test ./internal/archtest -run TestExportedAPIPinned
+func New(*pgxpool.Pool, *catalog.Service) *Service
+method (*Service) Get(context.Context, uuid.UUID) (Order, error)
+method (*Service) Place(context.Context, PlaceOrder) (Order, error)
+method (*UnavailableError) Error() string
+type Line struct
+type Line struct, MenuItemID uuid.UUID
+type Line struct, Name string
+type Line struct, Quantity int64
+type Line struct, UnitPriceCents int64
+type Order struct
+type Order struct, CreatedAt time.Time
+type Order struct, CustomerID uuid.UUID
+type Order struct, ID uuid.UUID
+type Order struct, Items []Line
+type Order struct, RestaurantID uuid.UUID
+type Order struct, SubtotalCents int64
+type PlaceItem struct
+type PlaceItem struct, MenuItemID uuid.UUID
+type PlaceItem struct, Quantity int64
+type PlaceOrder struct
+type PlaceOrder struct, CustomerID uuid.UUID
+type PlaceOrder struct, Items []PlaceItem
+type PlaceOrder struct, RestaurantID uuid.UUID
+type Service struct
+type UnavailableError struct
+type UnavailableError struct, IDs []uuid.UUID
+var ErrOrderNotFound

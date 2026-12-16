@@ -23,6 +23,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **ADR-0003, domain structure:** the layers inside a domain, their types, where each rule lives, wiring.
 - **ADR-0004, decision records:** how an ADR changes once accepted, and where enforcement status lives (`docs/guardrails.md`).
 - **ADR-0005, process principles:** replaces ADR-0001 §1 with principles; the procedure lives in the brigade-review and brigade-audit skills.
+- **ADR-0006, language-native guardrails:** the compiler and Go visibility before custom checks; each domain's layers as packages (service, `internal/<d>db`, `<d>http`), with archtest pinning the layout, imports and exported API.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the outposts, and a TypeScript GraphQL BFF.

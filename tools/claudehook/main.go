@@ -61,7 +61,8 @@ func fail(stderr io.Writer, format string, a ...any) int {
 
 // command returns the check for a file edited under root, or nil when none applies.
 // Every check goes through a task, so the hook and CI share one definition (ADR-0001: one config per check).
-// A Go file lints its whole package, so typecheck and depguard see the package as CI does.
+// A Go file lints its whole package, so typecheck and depguard see the package as CI does, and then runs the
+// architecture tests, which hold the layer rules (ADR-0006).
 // Keep in step with the `if` filters in .claude/settings.json: a file they don't match never reaches here.
 func command(root, file string) []string {
 	rel, err := filepath.Rel(root, file)
@@ -74,7 +75,7 @@ func command(root, file string) []string {
 	}
 	switch {
 	case path.Ext(rel) == ".go":
-		return []string{"task", "lint:go", "PKGS=./" + path.Dir(rel)}
+		return []string{"task", "hook:go", "PKGS=./" + path.Dir(rel)}
 	case path.Dir(rel) == "migrations" && path.Ext(rel) == ".sql":
 		return []string{"task", "lint:squawk", "FILES=" + rel}
 	}

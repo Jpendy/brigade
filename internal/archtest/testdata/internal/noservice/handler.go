@@ -1,3 +1,0 @@
-package noservice
-
-func Register() {}

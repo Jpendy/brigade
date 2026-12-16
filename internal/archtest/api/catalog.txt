@@ -1,0 +1,22 @@
+# The exported API of internal/catalog (ADR-0006 §3). Generated; regenerate with UPDATE_API=1 go test ./internal/archtest -run TestExportedAPIPinned
+func New(*pgxpool.Pool) *Service
+method (*Service) AvailableItems(context.Context, uuid.UUID, []uuid.UUID) (map[uuid.UUID]Item, error)
+method (*Service) Menu(context.Context, uuid.UUID) (Menu, error)
+method (*Service) Restaurants(context.Context) ([]Restaurant, error)
+type Item struct
+type Item struct, ID uuid.UUID
+type Item struct, Name string
+type Item struct, PriceCents int64
+type Menu struct
+type Menu struct, Items []MenuItem
+type Menu struct, Restaurant Restaurant
+type MenuItem struct
+type MenuItem struct, Description string
+type MenuItem struct, ID uuid.UUID
+type MenuItem struct, Name string
+type MenuItem struct, PriceCents int64
+type Restaurant struct
+type Restaurant struct, ID uuid.UUID
+type Restaurant struct, Name string
+type Service struct
+var ErrRestaurantNotFound

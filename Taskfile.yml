@@ -27,7 +27,7 @@ tasks:
       - atlas migrate validate --dir file://migrations --dev-url "docker://postgres/{{.POSTGRES_TAG}}/dev"
       - task: lint:squawk
 
-  # The Claude hook calls lint:go and lint:squawk with the edited file's package or path.
+  # The Claude hook calls hook:go (lint:go, then test:arch) and lint:squawk with the edited file's package or path.
   # shellQuote: the path is input from the hook, so a file name can't inject shell code.
   lint:go:
     desc: Lint Go code with golangci-lint (the whole module, or PKGS=...)
@@ -35,6 +35,25 @@ tasks:
       PKGS: '{{.PKGS | default "./..."}}'
     cmds:
       - golangci-lint run {{.PKGS | shellQuote}}
+
+  # The Claude hook's check for an edited Go file: lint its package and run the architecture tests, in parallel
+  # (deps), so a broken layer rule (ADR-0006) shows up on the next edit, not minutes later in CI.
+  hook:go:
+    desc: Lint a Go package (PKGS=...) and run the architecture tests, as the Claude hook does after each Go edit
+    deps:
+      - lint:go
+      - test:arch
+
+  # archtest's checks on the code, needing no Docker. Its self-tests (every test named *Fixture*) check archtest and
+  # .golangci.yml themselves, so an edit elsewhere can't break them; skipping them keeps the hook under a second
+  # (two run golangci-lint). They run when the edit is in internal/archtest, and task test always runs them.
+  # This is the one deliberate -skip (docs/guardrails.md, ADR-0001 §2).
+  test:arch:
+    desc: Run the architecture tests' checks (internal/archtest); self-tests too when PKGS is in internal/archtest
+    vars:
+      PKGS: '{{.PKGS | default "./internal/archtest"}}'
+    cmds:
+      - go test {{if not (hasPrefix "./internal/archtest" .PKGS)}}-skip Fixture {{end}}./internal/archtest
 
   lint:squawk:
     desc: Lint migrations with squawk (all of them, or FILES=...)

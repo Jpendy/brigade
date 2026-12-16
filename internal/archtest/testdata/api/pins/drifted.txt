@@ -1,0 +1,3 @@
+# drifted: the comment is skipped, Hello matches, Gone is stale and Extra is missing
+func Gone()
+func Hello()

@@ -1,24 +1,36 @@
 package leakyrows
 
 import (
-	"context"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 
-	rows "github.com/Jpendy/brigade/internal/leakyrows/leakyrowsdb"
+	rows "github.com/Jpendy/brigade/internal/leakyrows/internal/leakyrowsdb"
 )
 
-// Allowed: the Queries handle as a named struct field.
-type Service struct{ q *rows.Queries }
-
-// Flagged: a row wrapped in a struct the service could return.
-type menu struct{ Items []rows.Item }
-
-// Flagged: an embedded Queries, which would promote the repository's methods to the handler.
-type store struct{ *rows.Queries }
-
-// Flagged: an alias of Queries, which a field or signature could then use unseen.
-type repo = rows.Queries
-
-// Flagged: a row in the signature. The body's use is allowed.
-func (s *Service) get(ctx context.Context) (rows.Item, error) {
-	return s.q.Get(ctx)
+type Service struct {
+	q             *rows.Queries // allowed: unexported
+	Rows          []rows.Row    // flagged: an exported field
+	*rows.Queries               // flagged: embedding promotes the repository's methods
+	pool          *pgxpool.Pool // allowed: unexported
 }
+
+type alias = rows.Row // flagged: a type declaration
+
+func (s *Service) Pool() *pgxpool.Pool { return s.pool } // flagged: an exported signature
+
+func Find() rows.Row { return rows.Row{} } // flagged: an exported signature
+
+func Visit(fn func(*rows.Queries)) {} // flagged: a callback hands the repository out
+
+func New(pool *pgxpool.Pool) *Service { return nil } // allowed: a parameter flows in
+
+func find() rows.Row { return rows.Row{} } // allowed: unexported
+
+func Tx() pgx.Tx { return nil } // flagged: pgx's root package, named pgx though its path ends in v5
+
+// raw is unexported, but embedded in an exported type its exported field Insert would be promoted: the API pin lists it.
+type raw struct {
+	Insert func()
+}
+
+var shared *rows.Queries // flagged: a package-level var

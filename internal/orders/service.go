@@ -1,5 +1,6 @@
 // Package orders owns the orders customers place and the lines in them.
-// It owns the orders Postgres schema, and only service.go may import ordersdb (ADR-0002, ADR-0003).
+// It owns the orders Postgres schema. Its exported API is the service and the plain types below; ordersdb sits
+// under internal/, so the compiler lets only this domain import it, and only this package uses it (ADR-0006).
 package orders
 
 import (
@@ -12,76 +13,77 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Jpendy/brigade/internal/catalog"
-	"github.com/Jpendy/brigade/internal/orders/ordersdb"
+	"github.com/Jpendy/brigade/internal/orders/internal/ordersdb"
 )
 
-var errOrderNotFound = errors.New("order not found")
+// ErrOrderNotFound means no order has the given ID.
+var ErrOrderNotFound = errors.New("order not found")
 
-// unavailableError lists the requested menu items the restaurant can't sell:
+// UnavailableError lists the requested menu items the restaurant can't sell:
 // missing, unavailable, or on another restaurant's menu.
-type unavailableError struct {
-	ids []uuid.UUID
+type UnavailableError struct {
+	IDs []uuid.UUID
 }
 
-func (e *unavailableError) Error() string { return "menu items not available from this restaurant" }
+func (e *UnavailableError) Error() string { return "menu items not available from this restaurant" }
 
-// The service layer: business rules and transactions, in plain Go types with no HTTP or JSON in them,
-// so any transport (HTTP now; gRPC or a Kafka consumer later) can call it. The handler is the HTTP transport.
-
-// placeOrder is what a customer asks for. Prices aren't in it: they come from the menu.
-type placeOrder struct {
+// PlaceOrder is what a customer asks for. Prices aren't in it: they come from the menu.
+type PlaceOrder struct {
 	CustomerID   uuid.UUID
 	RestaurantID uuid.UUID
-	Items        []placeItem
+	Items        []PlaceItem
 }
 
-type placeItem struct {
+// PlaceItem is one requested line: a menu item and how many.
+type PlaceItem struct {
 	MenuItemID uuid.UUID
 	Quantity   int64
 }
 
-type order struct {
+// Order is a placed order, priced at placement.
+type Order struct {
 	ID            uuid.UUID
 	CustomerID    uuid.UUID
 	RestaurantID  uuid.UUID
 	SubtotalCents int64
 	CreatedAt     time.Time
-	Items         []line
+	Items         []Line
 }
 
-type line struct {
+// Line is one item in an order, with the name and price copied from the menu at placement.
+type Line struct {
 	MenuItemID     uuid.UUID
 	Name           string
 	UnitPriceCents int64
 	Quantity       int64
 }
 
-// Service is the orders service layer. It is exported so main can build it and pass it to Register;
-// its methods stay unexported until another domain needs one.
+// Service is the orders service layer. Its exported methods are the API that ordershttp, and later
+// other transports and domains, call.
 type Service struct {
 	pool    *pgxpool.Pool
 	q       *ordersdb.Queries
-	catalog *catalog.Catalog
+	catalog *catalog.Service
 }
 
 // New returns the orders service. It reads menu prices through cat, never catalog's tables.
-func New(pool *pgxpool.Pool, cat *catalog.Catalog) *Service {
+func New(pool *pgxpool.Pool, cat *catalog.Service) *Service {
 	return &Service{pool: pool, q: ordersdb.New(pool), catalog: cat}
 }
 
-// place prices the order from the menu and saves it. The transport has already checked
+// Place prices the order from the menu and saves it. The transport has already checked
 // the input's shape; whether the restaurant can sell the items is decided here.
-func (s *Service) place(ctx context.Context, req placeOrder) (order, error) {
+func (s *Service) Place(ctx context.Context, req PlaceOrder) (Order, error) {
 	ids := make([]uuid.UUID, 0, len(req.Items))
 	for _, it := range req.Items {
 		ids = append(ids, it.MenuItemID)
 	}
 	menu, err := s.catalog.AvailableItems(ctx, req.RestaurantID, ids)
 	if err != nil {
-		return order{}, err
+		return Order{}, err
 	}
 
-	o := order{CustomerID: req.CustomerID, RestaurantID: req.RestaurantID, Items: make([]line, 0, len(req.Items))}
+	o := Order{CustomerID: req.CustomerID, RestaurantID: req.RestaurantID, Items: make([]Line, 0, len(req.Items))}
 	var unavailable []uuid.UUID
 	for _, it := range req.Items {
 		item, ok := menu[it.MenuItemID]
@@ -90,20 +92,20 @@ func (s *Service) place(ctx context.Context, req placeOrder) (order, error) {
 			continue
 		}
 		// The menu's current name and price are copied onto the line: this is the price the customer pays.
-		o.Items = append(o.Items, line{MenuItemID: item.ID, Name: item.Name, UnitPriceCents: item.PriceCents, Quantity: it.Quantity})
+		o.Items = append(o.Items, Line{MenuItemID: item.ID, Name: item.Name, UnitPriceCents: item.PriceCents, Quantity: it.Quantity})
 		o.SubtotalCents += item.PriceCents * it.Quantity
 	}
 	if len(unavailable) > 0 {
-		return order{}, &unavailableError{ids: unavailable}
+		return Order{}, &UnavailableError{IDs: unavailable}
 	}
 	return s.insert(ctx, o)
 }
 
 // insert saves the order and its lines in one transaction: all of it is saved, or none of it.
-func (s *Service) insert(ctx context.Context, o order) (order, error) {
+func (s *Service) insert(ctx context.Context, o Order) (Order, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return order{}, err
+		return Order{}, err
 	}
 	// Undoes everything on any early return. After a successful Commit, Rollback does nothing.
 	defer func() { _ = tx.Rollback(ctx) }()
@@ -115,7 +117,7 @@ func (s *Service) insert(ctx context.Context, o order) (order, error) {
 		SubtotalCents: o.SubtotalCents,
 	})
 	if err != nil {
-		return order{}, err
+		return Order{}, err
 	}
 	for _, l := range o.Items {
 		err := q.CreateOrderItem(ctx, ordersdb.CreateOrderItemParams{
@@ -126,38 +128,39 @@ func (s *Service) insert(ctx context.Context, o order) (order, error) {
 			Quantity:       l.Quantity,
 		})
 		if err != nil {
-			return order{}, err
+			return Order{}, err
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return order{}, err
+		return Order{}, err
 	}
 	o.ID, o.CreatedAt = row.ID, row.CreatedAt
 	return o, nil
 }
 
-func (s *Service) get(ctx context.Context, id uuid.UUID) (order, error) {
+// Get returns the order with its lines, or ErrOrderNotFound.
+func (s *Service) Get(ctx context.Context, id uuid.UUID) (Order, error) {
 	row, err := s.q.GetOrder(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return order{}, errOrderNotFound
+		return Order{}, ErrOrderNotFound
 	}
 	if err != nil {
-		return order{}, err
+		return Order{}, err
 	}
 	lines, err := s.q.ListOrderItems(ctx, id)
 	if err != nil {
-		return order{}, err
+		return Order{}, err
 	}
-	o := order{
+	o := Order{
 		ID:            row.ID,
 		CustomerID:    row.CustomerID,
 		RestaurantID:  row.RestaurantID,
 		SubtotalCents: row.SubtotalCents,
 		CreatedAt:     row.CreatedAt,
-		Items:         make([]line, 0, len(lines)),
+		Items:         make([]Line, 0, len(lines)),
 	}
 	for _, l := range lines {
-		o.Items = append(o.Items, line(l)) // same fields: a column added to only one side won't compile
+		o.Items = append(o.Items, Line(l)) // same fields: a column added to only one side won't compile
 	}
 	return o, nil
 }

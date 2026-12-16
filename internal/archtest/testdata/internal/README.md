@@ -1,16 +1,18 @@
 # archtest fixtures
 
-Fixture domains for the archtest self-tests (`detectors_test.go`). Each folder breaks one ADR-0003 rule, so each detector has a case it must flag. Go tooling skips `testdata`, so these files are parsed by the tests but never built or linted.
+Fixture domains for the archtest self-tests (`detectors_test.go`). Each folder breaks one ADR-0006 or ADR-0003 rule, so each detector has a case it must flag. Go tooling skips `testdata`, so these files are parsed by the tests but never built or linted. Every folder here is a domain, as every non-shared folder under `internal/` is.
 
-- `layered`: follows every rule. Nothing is flagged.
-- `dbonly`: a domain found only by its `dbonlydb` package, with no `handler.go`.
-- `noservice`: a domain with `handler.go` and no `service.go`.
-- `tagged`: a struct tag in `service.go`.
-- `builder`: calls two other domains' `New`, one through an import alias.
-- `extrafile`: a third non-test Go file, `extra.go`.
-- `noregister`: no `Register` in `handler.go`. With no db package either, it is found only by its file names.
-- `registerinservice`: `Register` declared in `service.go` instead of `handler.go`.
-- `leakyrows`: its db package, under an alias, in a method's signature, wrapped in a struct type, and as an embedded and an aliased `Queries`. The named `Queries` field is allowed.
-- `handlerreach`: `handler.go` calls the repository through the service's `q` field, without importing the db package. Its `service.go` imports the db package without an alias.
+- `layered`: follows every rule. Nothing is flagged. Also the fixture for the exported-API listing: a struct, an alias, a constant, an interface that embeds another, and a generic type.
+- `tagged`: a struct tag in the service.
+- `builder`: calls other domains' `New`: twice in its service (once through an import alias), and once in its transport.
+- `extrapkg`: four folders the layout doesn't allow: `extrapkgdb` (the old place for the db package), `repo`, `internal/cache`, and `extrapkghttp/sub` inside a transport.
+- `noservice`: a transport and no service package.
+- `noregister`: a transport with no `Register`.
+- `unnamed`: a service package with no `Service` type and no `New`.
+- `handwritten`: a sqlc package with hand-written files under sqlc's header, caught by their names (`pricing.go`, and `extra.sql.go`, which has no `extra.sql`), and a `models.go` with no header.
+- `leakyrows`: db and pgx types where other packages can reach them: an exported field, an embedded `Queries`, an alias, exported results (one from pgx's root package), a callback parameter and a package-level var. Its unexported `raw` type has an exported field, which the API listing must include. The unexported fields, an unexported signature and `New`'s pool parameter are allowed.
+- `badimports`: a service that imports `net/http`, `net/http/httptest`, `encoding/json`, `encoding/json/v2`, `httpjson` and `testdb`, and a transport that imports pgx, a module package outside `internal/` (`pkg/dbx`), its own db package, another domain's db package and `testdb`, and dot-imports the service.
 
-The sibling folders hold the other detectors' fixtures: `../depguard` (one `.golangci.yml` per way to break a db package's rule), `../skips` (skipped tests with and without a reason), `../migrations` and `../pool`.
+Each fixture's sqlc stubs carry sqlc's header, as generated files do.
+
+The sibling folders hold the other detectors' fixtures: `../shared` (a shared package that imports pgx, a db package, `testdb` and a module package outside `internal/`), `../api` (a domain whose pin has drifted both ways, one that matches its pin, one with none, and a pin with no domain), `../nolint` (nolint comments that switch off a repo-wide ban), `../skips` (skipped tests with and without a reason), `../migrations` and `../pool` (forbidigo's and depguard's fixture: it opens pools and imports `database/sql`).

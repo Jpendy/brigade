@@ -5,10 +5,4 @@ import (
 	tags "github.com/Jpendy/brigade/internal/tagged"
 )
 
-type Service struct{}
-
-func New() *Service {
-	layered.New()
-	tags.New()
-	return &Service{}
-}
+func build() { _, _ = layered.New(), tags.New() }
