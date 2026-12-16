@@ -11,6 +11,7 @@ flowchart TB
     click d "../people/#nobody" "no such heading"
     click e "https://example.com" "off the site, not checked"
     click f "../" "fine, the index page"
+    click g "#components-fixture" "fine, a heading on this page"
 ```
 
 ## Domains

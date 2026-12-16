@@ -1,6 +1,6 @@
 // Command adrtimeline generates docs/adr/timeline.md, the docs site's decision timeline (#23), from the ADR files:
 // each one's title, Status and Date lines, and the dated bullets under its `## Amendments` (ADR-0004). The timeline
-// is never written by hand, so it can't drift from the ADRs.
+// is never written by hand, so it can't drift from the ADRs. It also fails an ADR that records no options considered.
 //
 // With -check it writes nothing and exits 1 if the committed file differs from what it would generate. CI runs that
 // (task lint), so an ADR change that skips `task docs:timeline` fails.
@@ -98,12 +98,15 @@ func load(fsys fs.FS) ([]adr, error) {
 }
 
 // parse reads one ADR. The title, Status and Date lines are required, and the file's number must match its title's.
+// So is a record of the options considered: an `## Options considered` section, or (for ADRs accepted before that
+// section existed) an amendment starting "Options considered" (#23).
 func parse(file, src string) (adr, error) {
 	a := adr{file: file}
-	inAmendments := false
+	inAmendments, hasOptions := false, false
 	for line := range strings.SplitSeq(strings.ReplaceAll(src, "\r\n", "\n"), "\n") {
 		if strings.HasPrefix(line, "## ") {
 			inAmendments = line == "## Amendments"
+			hasOptions = hasOptions || line == "## Options considered"
 			continue
 		}
 		if m := titleRe.FindStringSubmatch(line); m != nil && a.num == "" {
@@ -114,6 +117,7 @@ func parse(file, src string) (adr, error) {
 			a.date = m[1]
 		} else if m := amendmentRe.FindStringSubmatch(line); m != nil && inAmendments {
 			a.amendments = append(a.amendments, amendment{date: m[1], text: m[2]})
+			hasOptions = hasOptions || strings.HasPrefix(m[2], "Options considered")
 		}
 	}
 	switch {
@@ -125,6 +129,8 @@ func parse(file, src string) (adr, error) {
 		return adr{}, errors.New("no `- **Status:**` line")
 	case a.date == "":
 		return adr{}, errors.New("no `- **Date:** YYYY-MM-DD` line")
+	case !hasOptions:
+		return adr{}, errors.New("no `## Options considered` section")
 	}
 	return a, nil
 }

@@ -83,6 +83,11 @@ tasks:
     cmds:
       - go test -race ./...
       - bash .github/guardrail-flag/match_test.sh # the guardrail-change flag's self-test (ADR-0001 §2)
+      # docs:diagrams' self-test (#23): it must fail on a broken diagram. Also fails if its grep stops finding files.
+      - |
+        if task docs:diagrams DIR=internal/archtest/testdata/mermaid-bad >/dev/null 2>&1; then
+          echo "docs:diagrams passed a broken diagram" >&2; exit 1
+        fi
 
   build:
     desc: Build every binary
@@ -102,10 +107,12 @@ tasks:
   # mmdc renders every mermaid block in a Markdown file and exits non-zero if one doesn't parse. The output goes to
   # the container's /tmp, so nothing is written to the repo.
   docs:diagrams:
-    desc: Check that every Mermaid diagram in docs/ parses (needs Docker)
+    desc: Check that every Mermaid diagram in docs/ (or DIR=...) parses (needs Docker)
+    vars:
+      DIR: '{{.DIR | default "docs"}}'
     cmds:
       - |
-        for f in $(grep -rl --include='*.md' '```mermaid' docs); do
+        for f in $(grep -rl --include='*.md' '```mermaid' {{.DIR | shellQuote}}); do
           docker run --rm -v "{{.ROOT_DIR}}:/data" {{.MERMAID_IMAGE}} -q -i "$f" -o /tmp/out.md || exit 1
         done
 

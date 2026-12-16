@@ -14,6 +14,8 @@ const adr1 = `# ADR-0001: First decision
 - **Date:** 2026-01-01
 - **Deciders:** Owner
 
+## Options considered
+
 ## Decision
 
 - **2026-01-05:** a bullet outside Amendments is not an amendment.
@@ -24,7 +26,7 @@ const adr1 = `# ADR-0001: First decision
 - **2026-01-03:** Fixed another path (#2).
 `
 
-const adr2 = "# ADR-0002: Second | decision\r\n\r\n- **Status:** Accepted\r\n- **Date:** 2026-01-03\r\n"
+const adr2 = "# ADR-0002: Second | decision\r\n\r\n- **Status:** Accepted\r\n- **Date:** 2026-01-03\r\n\r\n## Options considered\r\n"
 
 func fixture(files map[string]string) fstest.MapFS {
 	fsys := fstest.MapFS{}
@@ -79,7 +81,9 @@ func TestErrors(t *testing.T) {
 		{"number mismatch", map[string]string{"0001-a.md": "# ADR-0002: A\n- **Status:** Accepted\n- **Date:** 2026-01-01\n"}, "file name"},
 		{"no status", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Date:** 2026-01-01\n"}, "Status"},
 		{"bad date", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Status:** Accepted\n- **Date:** Dec 1\n"}, "Date"},
-		{"status names a missing ADR", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Status:** Superseded by ADR-0009\n- **Date:** 2026-01-01\n"}, "ADR-0009"},
+		{"no options considered", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Status:** Accepted\n- **Date:** 2026-01-01\n"}, "Options considered"},
+		{"options only in a nested bullet", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Status:** Accepted\n- **Date:** 2026-01-01\n## Amendments\n- **2026-01-02:** Fix.\n    - Options considered: none\n"}, "Options considered"},
+		{"status names a missing ADR", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Status:** Superseded by ADR-0009\n- **Date:** 2026-01-01\n## Options considered\n"}, "ADR-0009"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

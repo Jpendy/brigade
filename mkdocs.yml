@@ -1,7 +1,7 @@
 # The docs site (#23). Built by `task docs:build` from the pinned image in Taskfile.yml, in strict mode, so any
 # warning below fails the build. Pages are the repo's own Markdown, so GitHub renders the same files.
 site_name: Brigade
-site_description: A food delivery platform, built to learn and show system design
+site_description: A food delivery platform, a Go core service plus outposts, with its architecture, decisions and guardrails
 site_url: https://jpendy.github.io/brigade/
 repo_url: https://github.com/Jpendy/brigade
 edit_uri: edit/main/docs/

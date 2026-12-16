@@ -146,10 +146,7 @@ func checkLink(fsys fs.FS, page, target string) string {
 	}
 	urlPath, anchor, _ := strings.Cut(target, "#")
 	pageURL := strings.TrimSuffix(strings.TrimSuffix(page, ".md"), "index") // a/b.md is served at a/b/
-	dest := path.Clean(path.Join(pageURL, urlPath))
-	if urlPath == "" {
-		dest = path.Clean(strings.TrimSuffix(page, ".md"))
-	}
+	dest := path.Clean(path.Join(pageURL, urlPath))                         // an anchor-only link resolves to the page itself
 	var file string
 	for _, c := range []string{dest + ".md", path.Join(dest, "index.md")} {
 		if _, err := fs.Stat(fsys, c); err == nil {

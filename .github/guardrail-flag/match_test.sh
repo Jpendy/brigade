@@ -21,9 +21,12 @@ mise.local.toml
 .claude/settings.json
 internal/archtest/arch_test.go
 tools/claudehook/main.go
+mkdocs.yml
+tools/adrtimeline/main.go
 .golangci.yml.bak
 sub/mise.toml
 internal/archtestx/a.go
+tools/adrtimelinex/a.go
 .claudex
 docs/guardrails.md
 cmd/brigade/main.go
@@ -46,7 +49,9 @@ mise.local.toml
 .github/guardrail-flag/match.sh
 .claude/settings.json
 internal/archtest/arch_test.go
-tools/claudehook/main.go'
+tools/claudehook/main.go
+mkdocs.yml
+tools/adrtimeline/main.go'
 
 got=$(printf '%s' "$input" | bash "$(dirname "$0")/match.sh")
 

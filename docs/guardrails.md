@@ -51,7 +51,7 @@ every Mermaid diagram (`task docs:diagrams`), fails if `docs/adr/timeline.md` is
 fails when the architecture pages don't match the domains under `internal/` or a diagram link points nowhere.
 - **Each PR updates the site where it changed what the site describes.** Review: the rules lens. archtest sees only
   each domain's page, table row and diagram box, not whether what they say is still true.
-- **A new ADR has an `## Options considered` section.** Review: the rules lens. No check yet: older ADRs record
-  their options as amendments, so a check would need to accept either form.
+- **The options an ADR lists are the ones really weighed.** Review: the rules lens. `tools/adrtimeline` (run by
+  `task lint`) checks only that each ADR has an `## Options considered` section or an "Options considered" amendment.
 - **The diagram check parses with Mermaid 12, the site draws with Mermaid 11.** Syntax only 12 knows would pass the
   check and fail on the site. Accepted: our diagrams use none (`Taskfile.yml`, `MERMAID_IMAGE`).
