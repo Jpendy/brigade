@@ -120,3 +120,11 @@ The process is expected to change as we learn. How a change is recorded is ADR-0
 - **2026-12-13:** Section 1 adds the audit. Per-PR reviews miss drift that builds up across PRs, so a whole-repo audit runs at each phase boundary (`full`) and whenever an ADR changes (`guardrails`) (#29).
 - **2026-12-13:** Section 2 now says which guardrails exist and when the rest arrive, found by the first audit (#29). CODEOWNERS is replaced by a guardrail-change flag in CI, since a sole owner can't approve their own PRs (decided on PR #11, never recorded until now). Mutation testing arrives in P2 with the ledger. Signed images and git hooks are undecided. A "Not enforced" list now covers the rest of this ADR's rules.
 - **2026-12-14:** Section 2's Not enforced list, its built-or-not notes and ticket numbers moved to `docs/guardrails.md`, and Revisit points to ADR-0004 (ADR-0004, #37).
+- **2026-12-16:** Options considered, recorded for the docs site (#23). Taken from this ADR's own Context and Decision; PR #1 records no others.
+    - **The owner types every line.** Rejected: too slow to cover the roadmap (Context, goal 1).
+    - **Claude writes everything and the owner skims the diffs.** Rejected: understanding fades quietly when a human only skims diffs, and no one can then explain or change the design safely (Context).
+    - **More gates before merge, for reliability.** Rejected: DORA finds speed and stability come together from small batches, fast feedback and cheap rollback, not more gates (Context).
+    - **Review by the session that wrote the code.** Rejected: it shares the writer's blind spots, so a fresh reviewer goes first (Context; §1 step 5).
+    - **Local hooks as the enforcing layer.** Rejected: hooks can be skipped, so they give fast feedback and only CI enforces (§2).
+    - **CODEOWNERS on guardrail files.** Rejected: a sole owner can't approve their own PR, so it would block every guardrail change; the guardrail-change flag instead (§2).
+    - **A mocked database in tests.** Rejected: mocked tests pass while the real SQL is broken; real Postgres in containers instead (§3).

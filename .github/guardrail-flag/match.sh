@@ -25,6 +25,8 @@ paths=(
   internal/archtest/
   .claude/
   tools/claudehook/
+  mkdocs.yml
+  tools/adrtimeline/
 )
 
 while IFS= read -r file || [ -n "$file" ]; do

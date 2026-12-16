@@ -1,9 +1,10 @@
 // Package archtest checks the domain structure (ADR-0003, ADR-0006), data access (ADR-0002) and test (ADR-0001)
-// rules that the compiler and lint can't express. The compiler enforces most of the layering: each domain's db
-// package sits under the domain's internal/, and the transport is a separate package that sees only the service's
-// exported API. These tests pin what the compiler relies on: the layout, each layer's imports, the exported API
-// (api/<domain>.txt), and that no db or pgx type is in it. Each Test function's comment names the rule it checks.
-// The Claude hook runs them after each Go edit (task hook:go), and CI runs them with the other tests.
+// rules that the compiler and lint can't express, and that the docs site matches the domains (#23). The compiler
+// enforces most of the layering: each domain's db package sits under the domain's internal/, and the transport is a
+// separate package that sees only the service's exported API. These tests pin what the compiler relies on: the
+// layout, each layer's imports, the exported API (api/<domain>.txt), and that no db or pgx type is in it. Each Test
+// function's comment names the rule it checks. The Claude hook runs them after each Go edit (task hook:go), and CI
+// runs them with the other tests.
 package archtest
 
 import (

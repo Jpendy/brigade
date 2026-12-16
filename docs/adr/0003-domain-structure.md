@@ -59,3 +59,20 @@ Only the service uses the repository. A domain's non-test Go code is `handler.go
 
 - **2026-12-13:** §1 now says a domain's non-test Go code is exactly `handler.go` and `service.go`, since the depguard globs match those names. The Enforcement section lists the rules that are review-only, and those that archtest will check (#31) (#29).
 - **2026-12-14:** The Enforcement section moved to `docs/guardrails.md`, and §1 names the guardrails it used to point down to (ADR-0004, #37).
+- **2026-12-16:** §3 drawn as a flowchart, below, for the docs site. It changes no rule (#23).
+
+### §3 as a flowchart (2026-12-16)
+
+The types named in §2–3 are exported since ADR-0006; the flowchart uses the kinds of rule, not the names.
+
+```mermaid
+flowchart TD
+    rule["A new rule"] --> kind{"What does checking it need?"}
+    kind -- "Only the request:<br/>required fields, limits, body size" --> shape["Transport<br/>400 Bad Request"]
+    kind -- "The domain's data:<br/>the restaurant sells this item, the order exists" --> biz["Service<br/>a domain error, mapped by the transport to 404 or 422"]
+    kind -- "Must hold for every row,<br/>whatever the caller:<br/>quantity > 0, prices >= 0, foreign keys" --> inv["Database constraint<br/>the last line of defense"]
+```
+- **2026-12-16:** Options considered, recorded for the docs site (#23). Taken from this ADR's Rejected list and the design note on #19.
+    - **One type per domain doing HTTP and rules together** (orders' handler and service merged, as catalog was before #20). Rejected: the core will be called from Kafka consumers, gRPC and a GraphQL BFF, so the rules must be reusable without HTTP, and HTTP concerns would spread into the logic (#19).
+    - **Full hexagonal (ports and adapters), with an interface at every boundary.** Rejected: ceremony without second implementations; Go's caller-defined interfaces give the same seam the day it's needed.
+    - **Package per layer** (`internal/handlers`, `internal/services`). Rejected: spreads one capability across the tree and works against ADR-0002's domain boundary.

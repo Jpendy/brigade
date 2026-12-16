@@ -40,3 +40,8 @@ The PR for this ADR (#37) is the last one that edits accepted ADR bodies. It mov
 - An entry left behind when its check lands is stale until a review or the matrix catches it.
 
 ## Amendments
+- **2026-12-16:** Options considered, recorded for the docs site (#23). Taken from this ADR's text and the ticket #37.
+    - **Keep rewriting ADR bodies to the current truth, with an amendment log.** Rejected: a reader of an old ADR can't tell which lines were decided on its date and which came later (Context, #37).
+    - **The brigade-audit `guardrails` matrix as the home for enforcement status.** Rejected: it is generated and not committed, and a "no check, because…" entry is an owner decision with a reason.
+    - **A committed table of every rule, enforced and not.** Rejected: the enforced half repeats the configs and goes stale with each new check.
+    - **Keeping the lists in the ADRs as their one living section.** Rejected: half-frozen documents are the problem this ADR fixes.

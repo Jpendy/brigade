@@ -8,6 +8,14 @@ vars:
   # Local dev database from compose.yaml. Override with DATABASE_URL in the environment.
   DATABASE_URL: '{{.DATABASE_URL | default "postgres://brigade:brigade@localhost:5432/brigade?sslmode=disable"}}'
 
+  # The docs site's builder (#23): the official image, pinned by digest so a moved tag can't change it. Bump on purpose.
+  # Material for MkDocs reaches end of life on 2027-05-05; the move to Zensical is #62, so its warning is off.
+  MKDOCS_IMAGE: squidfunk/mkdocs-material:9.8.2@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
+  # Parses the docs' Mermaid diagrams, which strict mode can't (the browser draws them). This image bundles Mermaid 12;
+  # the site loads the newest Mermaid 11 (the theme's mermaid@11), so syntax only 12 knows could pass here and fail
+  # there. Our flowcharts and sequence diagrams use none, so the gap is accepted (#23).
+  MERMAID_IMAGE: minlag/mermaid-cli:11.17.1@sha256:7b18341ab7398a0cfd290fdbf066243151c0adb4cbf5b81d8cf074f82019ec6f
+
 env:
   POSTGRES_IMAGE: postgres:{{.POSTGRES_TAG}}
 
@@ -17,6 +25,7 @@ tasks:
     cmds:
       - task: lint:go
       - sqlc diff # fails if the generated code doesn't match the SQL (ADR-0002 §1); fix with `task generate`
+      - go run ./tools/adrtimeline -check # fails if docs/adr/timeline.md is stale (#23); fix with `task docs:timeline`
       - task: lint:migrations
 
   lint:migrations:
@@ -74,11 +83,43 @@ tasks:
     cmds:
       - go test -race ./...
       - bash .github/guardrail-flag/match_test.sh # the guardrail-change flag's self-test (ADR-0001 §2)
+      # docs:diagrams' self-test (#23): it must fail on a broken diagram. Also fails if its grep stops finding files.
+      - |
+        if task docs:diagrams DIR=internal/archtest/testdata/mermaid-bad >/dev/null 2>&1; then
+          echo "docs:diagrams passed a broken diagram" >&2; exit 1
+        fi
 
   build:
     desc: Build every binary
     cmds:
       - go build -o bin/ ./cmd/...
+
+  docs:timeline:
+    desc: Regenerate docs/adr/timeline.md from the ADR files
+    cmds:
+      - go run ./tools/adrtimeline
+
+  docs:build:
+    desc: Build the docs site into site/ in strict mode (needs Docker), as CI does
+    cmds:
+      - docker run --rm -e NO_MKDOCS_2_WARNING=1 -v "{{.ROOT_DIR}}:/docs" {{.MKDOCS_IMAGE}} build
+
+  # mmdc renders every mermaid block in a Markdown file and exits non-zero if one doesn't parse. The output goes to
+  # the container's /tmp, so nothing is written to the repo.
+  docs:diagrams:
+    desc: Check that every Mermaid diagram in docs/ (or DIR=...) parses (needs Docker)
+    vars:
+      DIR: '{{.DIR | default "docs"}}'
+    cmds:
+      - |
+        for f in $(grep -rl --include='*.md' '```mermaid' {{.DIR | shellQuote}}); do
+          docker run --rm -v "{{.ROOT_DIR}}:/data" {{.MERMAID_IMAGE}} -q -i "$f" -o /tmp/out.md || exit 1
+        done
+
+  docs:serve:
+    desc: Serve the docs site at http://127.0.0.1:8000 with live reload (needs Docker)
+    cmds:
+      - docker run --rm -it -e NO_MKDOCS_2_WARNING=1 -p 127.0.0.1:8000:8000 -v "{{.ROOT_DIR}}:/docs" {{.MKDOCS_IMAGE}}
 
   up:
     desc: Start local Postgres and apply migrations

@@ -44,3 +44,14 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 ## ADR-0006: Language-native guardrails
 - **Each rule uses the first enforcement that can express it, and no quiet change can break a boundary** (§1). Review: the brigade-review guardrails lens.
 - **A deliberate export is a reviewed design decision** (§3). archtest fails until `internal/archtest/api/<d>.txt` is regenerated, and the flag marks that file; whether the export is wise is review.
+
+## Docs site (#23; the rules are in the brigade-review rules lens)
+Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses
+every Mermaid diagram (`task docs:diagrams`), fails if `docs/adr/timeline.md` is stale (`task lint`), and archtest
+fails when the architecture pages don't match the domains under `internal/` or a diagram link points nowhere.
+- **Each PR updates the site where it changed what the site describes.** Review: the rules lens. archtest sees only
+  each domain's page, table row and diagram box, not whether what they say is still true.
+- **The options an ADR lists are the ones really weighed.** Review: the rules lens. `tools/adrtimeline` (run by
+  `task lint`) checks only that each ADR has an `## Options considered` section or an "Options considered" amendment.
+- **The diagram check parses with Mermaid 12, the site draws with Mermaid 11.** Syntax only 12 knows would pass the
+  check and fail on the site. Accepted: our diagrams use none (`Taskfile.yml`, `MERMAID_IMAGE`).

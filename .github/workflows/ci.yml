@@ -40,3 +40,7 @@ jobs:
         run: task test
       - name: Build
         run: task build
+      - name: Docs site (strict)
+        run: task docs:build
+      - name: Docs diagrams parse
+        run: task docs:diagrams

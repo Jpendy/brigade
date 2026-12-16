@@ -55,3 +55,12 @@ The first tables arrive with #15 (restaurants and menu items). They set patterns
 - **2026-12-13:** What goes inside a domain (transport, service and repository layers, the types of each, and where each kind of rule lives) is ADR-0003. §2 still sets the boundary between domains (#19).
 - **2026-12-13:** A new Enforcement section lists which rules CI checks and which are review-only, with the ticket that will check each (ADR-0001 §2). The wiring sentence in §2 is removed: ADR-0003 §5 owns wiring, and the two had drifted apart (#29).
 - **2026-12-14:** The Enforcement section moved to `docs/guardrails.md` (ADR-0004, #37).
+- **2026-12-16:** Options considered, recorded for the docs site (#23). Taken from this ADR's text and the design note on #15.
+    - **An ORM such as ent** (§1). Rejected: schema-first, so it hides the exact SQL the roadmap is about (indexes, row locks, the ledger).
+    - **Hand-written pgx only** (§1). Rejected: same SQL, but no compile-time check against the schema, and row scanning kept in step by hand.
+    - **One generated `internal/db` package for every table** (§2, #15). Rejected: one package per domain, so each domain's queries and generated code stay its own.
+    - **Domains split by actor (a restaurant domain)** (§2, #15). Rejected: split by capability, so restaurant-side jobs go to the domain that owns each one.
+    - **go-arch-lint for the import rule** (#15). Rejected then: one more config; depguard in the existing golangci-lint config instead. ADR-0006 later moved the rule to the compiler.
+    - **ULID as text, or bigint identity** (§3, #15). Rejected: ULID is 26 bytes and a non-standard type; bigint is guessable, leaks volumes and doesn't work across services.
+    - **`numeric(12,2)` for money** (§4, #15). Rejected: integer cents give exact math with no decimal library.
+    - **`atlas migrate lint`** (§5). Rejected: it needs a paid account since v0.38; squawk instead.
