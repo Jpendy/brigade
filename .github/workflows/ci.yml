@@ -27,6 +27,13 @@ jobs:
           # Pinned like the action SHAs; bump on purpose. With a pinned version the action
           # verifies the download against mise's signed checksums (a `sha256` input would skip that).
           version: 2026.12.6
+      # Logged-in pulls count against our own Docker Hub limit, not the runner IP's shared anonymous one (#69).
+      # Read-only token. Fork PRs get no secrets, so they skip this and pull anonymously.
+      - if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - name: Lint
         run: task lint
       - name: Test
