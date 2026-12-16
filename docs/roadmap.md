@@ -1,6 +1,6 @@
 # Brigade roadmap: food delivery × system design pairs
 
-Draft, 2026-12-11. The ratings are still to be reviewed, phase by phase. Every problem/fix pair from the owner's system design study sheet, rated for a food delivery app:
+Living document, started 2026-12-11; ratings are revisited at the start of each phase. The standard scaling and reliability problems, each with its usual fix, rated for whether a food delivery platform actually needs it:
 
 - **Core**: delivery forces it naturally. We build it.
 - **Stretch**: fits, but only if we want more depth later.
@@ -8,7 +8,7 @@ Draft, 2026-12-11. The ratings are still to be reviewed, phase by phase. Every p
 
 Method for each Core pair ("earn every pattern"): show the problem (load test or fault) → build the fix → measure before and after → write an ADR → add a guardrail where one fits. The small items (an index, an LRU setting, k8s DNS) just get a line in an ADR, not the full treatment.
 
-IDs are bucket letter + row number on the page (T3 = Traffic, row 3).
+IDs are a bucket letter plus a row number (T3 = Traffic, row 3).
 
 ---
 

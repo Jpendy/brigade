@@ -1,8 +1,8 @@
 # Brigade
 
 A food delivery platform (customers, restaurants and couriers) built as a citadel: one core Go service plus a few
-outpost services. It has two goals: to learn system design by building each concept for real, one at a time, and to
-show backend and architecture work in public.
+outpost services. Every pattern is earned: built only when the system needs it, measured before and after, recorded
+in an architecture decision record, and guarded by an automated check.
 
 - **[Architecture](architecture/index.md):** the system at three zoom levels, each box a page.
 - **[Decisions](adr/0001-how-we-build.md):** every architecture decision record, in order.
