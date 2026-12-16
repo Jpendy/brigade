@@ -11,4 +11,5 @@ they change in the same PR as the design they show.
 | 3. Components | Inside the core service: each domain and its layers | [Components](components.md) |
 
 The diagrams show what exists on `main`. What comes next, and in which phase, is in the [roadmap](../roadmap.md).
+How a request moves through the pieces is in the flows: [placing an order](flows/place-order.md).
 Why each piece is shaped the way it is lives in the [decisions](../adr/0001-how-we-build.md).

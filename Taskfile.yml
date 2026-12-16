@@ -11,8 +11,9 @@ vars:
   # The docs site's builder (#23): the official image, pinned by digest so a moved tag can't change it. Bump on purpose.
   # Material for MkDocs reaches end of life on 2027-05-05; the move to Zensical is #62, so its warning is off.
   MKDOCS_IMAGE: squidfunk/mkdocs-material:9.8.2@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
-  # Parses the docs' Mermaid diagrams, which strict mode can't (the browser draws them). Major version 11, the one the
-  # site loads (mermaid@11), so a diagram that passes here draws there.
+  # Parses the docs' Mermaid diagrams, which strict mode can't (the browser draws them). This image bundles Mermaid 12;
+  # the site loads the newest Mermaid 11 (the theme's mermaid@11), so syntax only 12 knows could pass here and fail
+  # there. Our flowcharts and sequence diagrams use none, so the gap is accepted (#23).
   MERMAID_IMAGE: minlag/mermaid-cli:11.17.1@sha256:7b18341ab7398a0cfd290fdbf066243151c0adb4cbf5b81d8cf074f82019ec6f
 
 env:

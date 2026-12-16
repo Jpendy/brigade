@@ -60,6 +60,8 @@ nav:
       - architecture/postgres.md
       - architecture/catalog.md
       - architecture/orders.md
+      - Flows:
+          - architecture/flows/place-order.md
   - Decisions:
       - adr/0001-how-we-build.md
       - adr/0002-data-access.md
