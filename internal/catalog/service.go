@@ -1,5 +1,6 @@
 // Package catalog owns what customers can browse and buy: restaurants and their menus.
-// It owns the catalog Postgres schema, and only service.go may import catalogdb (ADR-0002, ADR-0003).
+// It owns the catalog Postgres schema. Its exported API is the service and the plain types below; catalogdb sits
+// under internal/, so the compiler lets only this domain import it, and only this package uses it (ADR-0006).
 package catalog
 
 import (
@@ -10,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/Jpendy/brigade/internal/catalog/catalogdb"
+	"github.com/Jpendy/brigade/internal/catalog/internal/catalogdb"
 )
 
 // ErrRestaurantNotFound means no restaurant has the given ID.
@@ -23,42 +24,44 @@ type Item struct {
 	PriceCents int64
 }
 
-type restaurant struct {
+// Restaurant is a restaurant as customers browse it.
+type Restaurant struct {
 	ID   uuid.UUID
 	Name string
 }
 
-type menu struct {
-	Restaurant restaurant
-	Items      []menuItem
+// Menu is a restaurant and the items it sells now.
+type Menu struct {
+	Restaurant Restaurant
+	Items      []MenuItem
 }
 
-type menuItem struct {
+// MenuItem is an item on a restaurant's menu.
+type MenuItem struct {
 	ID          uuid.UUID
 	Name        string
 	Description string
 	PriceCents  int64
 }
 
-// Catalog is the catalog's service layer (ADR-0003): plain Go types in and out, no HTTP or JSON.
-// Its exported methods are the Go API other domains call instead of importing catalogdb;
-// the unexported ones serve this package's handler.
-type Catalog struct {
+// Service is the catalog's service layer (ADR-0003, ADR-0006): plain Go types in and out, no HTTP or JSON.
+// Its exported methods are the API that cataloghttp and other domains call.
+type Service struct {
 	q *catalogdb.Queries
 }
 
-// New returns a Catalog that reads from pool.
-func New(pool *pgxpool.Pool) *Catalog {
-	return &Catalog{q: catalogdb.New(pool)}
+// New returns a Service that reads from pool.
+func New(pool *pgxpool.Pool) *Service {
+	return &Service{q: catalogdb.New(pool)}
 }
 
 // AvailableItems returns the items in ids that belong to the restaurant and are available, keyed by ID.
 // Items that don't exist, are unavailable or belong to another restaurant are left out; the caller decides what that means.
-func (c *Catalog) AvailableItems(ctx context.Context, restaurantID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]Item, error) {
-	if _, err := c.restaurant(ctx, restaurantID); err != nil {
+func (s *Service) AvailableItems(ctx context.Context, restaurantID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]Item, error) {
+	if _, err := s.restaurant(ctx, restaurantID); err != nil {
 		return nil, err
 	}
-	rows, err := c.q.ListAvailableItemsByID(ctx, catalogdb.ListAvailableItemsByIDParams{RestaurantID: restaurantID, Ids: ids})
+	rows, err := s.q.ListAvailableItemsByID(ctx, catalogdb.ListAvailableItemsByIDParams{RestaurantID: restaurantID, Ids: ids})
 	if err != nil {
 		return nil, err
 	}
@@ -69,43 +72,44 @@ func (c *Catalog) AvailableItems(ctx context.Context, restaurantID uuid.UUID, id
 	return items, nil
 }
 
-func (c *Catalog) restaurants(ctx context.Context) ([]restaurant, error) {
-	rows, err := c.q.ListRestaurants(ctx)
+// Restaurants returns every restaurant.
+func (s *Service) Restaurants(ctx context.Context) ([]Restaurant, error) {
+	rows, err := s.q.ListRestaurants(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]restaurant, 0, len(rows))
+	out := make([]Restaurant, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, restaurant(row))
+		out = append(out, Restaurant(row))
 	}
 	return out, nil
 }
 
-// menu returns the restaurant and its available items.
+// Menu returns the restaurant and its available items.
 // Two queries, not a join: a missing restaurant is ErrRestaurantNotFound, and an empty menu is just empty.
-func (c *Catalog) menu(ctx context.Context, restaurantID uuid.UUID) (menu, error) {
-	r, err := c.restaurant(ctx, restaurantID)
+func (s *Service) Menu(ctx context.Context, restaurantID uuid.UUID) (Menu, error) {
+	r, err := s.restaurant(ctx, restaurantID)
 	if err != nil {
-		return menu{}, err
+		return Menu{}, err
 	}
-	rows, err := c.q.ListAvailableMenuItems(ctx, restaurantID)
+	rows, err := s.q.ListAvailableMenuItems(ctx, restaurantID)
 	if err != nil {
-		return menu{}, err
+		return Menu{}, err
 	}
-	m := menu{Restaurant: r, Items: make([]menuItem, 0, len(rows))}
+	m := Menu{Restaurant: r, Items: make([]MenuItem, 0, len(rows))}
 	for _, row := range rows {
-		m.Items = append(m.Items, menuItem(row))
+		m.Items = append(m.Items, MenuItem(row))
 	}
 	return m, nil
 }
 
-func (c *Catalog) restaurant(ctx context.Context, id uuid.UUID) (restaurant, error) {
-	row, err := c.q.GetRestaurant(ctx, id)
+func (s *Service) restaurant(ctx context.Context, id uuid.UUID) (Restaurant, error) {
+	row, err := s.q.GetRestaurant(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return restaurant{}, ErrRestaurantNotFound
+		return Restaurant{}, ErrRestaurantNotFound
 	}
 	if err != nil {
-		return restaurant{}, err
+		return Restaurant{}, err
 	}
-	return restaurant(row), nil
+	return Restaurant(row), nil
 }

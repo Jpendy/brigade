@@ -13,8 +13,9 @@ linters:
     - nolintlint
   settings:
     depguard:
-      # Architecture rules (ADR-0001, ADR-0002): a domain's generated db package may be
-      # imported only by that domain. depguard has no wildcards, so each new domain adds a rule.
+      # Repo-wide import bans only. The layer rules inside a domain are the compiler's (each db package sits under
+      # its domain's internal/) and archtest's TestLayerImports: depguard's deny matches a literal path prefix,
+      # so it can't express "any domain's internal/" without a rule per domain (ADR-0006 §2).
       rules:
         pgx-only:
           # ADR-0002 §1: Go talks to Postgres through pgx directly, with SQL from sqlc. No database/sql, no ORM.
@@ -38,41 +39,6 @@ linters:
               desc: no mocked database; test against real Postgres with internal/testdb (ADR-0001)
             - pkg: github.com/DATA-DOG/go-sqlmock
               desc: no mocked database; test against real Postgres with internal/testdb (ADR-0001)
-        catalogdb:
-          # ADR-0003: only the service layer uses the repository, so the handler never sees db rows.
-          files:
-            - "$all"
-            - "!**/internal/catalog/service.go"
-          deny:
-            - pkg: github.com/Jpendy/brigade/internal/catalog/catalogdb
-              desc: only internal/catalog/service.go may use its db package; go through the catalog service (ADR-0002, ADR-0003)
-        ordersdb:
-          # ADR-0003: only the service layer uses the repository, so the handler never sees db rows.
-          files:
-            - "$all"
-            - "!**/internal/orders/service.go"
-          deny:
-            - pkg: github.com/Jpendy/brigade/internal/orders/ordersdb
-              desc: only internal/orders/service.go may use its db package; go through the orders service (ADR-0002, ADR-0003)
-        service-layer:
-          # ADR-0003: the service layer takes and returns plain Go types; HTTP and JSON live in handler.go.
-          files:
-            - "**/internal/*/service.go"
-          deny:
-            - pkg: net/http
-              desc: the service layer has no HTTP; put it in the domain's handler.go (ADR-0003)
-            - pkg: encoding/json
-              desc: the service layer has no JSON; put it in the domain's handler.go (ADR-0003)
-            - pkg: github.com/Jpendy/brigade/internal/httpjson
-              desc: the service layer has no HTTP or JSON; put it in the domain's handler.go (ADR-0003)
-        handler-layer:
-          # ADR-0003: the transport never touches the database, so pgx types and errors
-          # (pgx.ErrNoRows, *pgxpool.Pool) can't leak into it. Deny matches by prefix, so this covers pgxpool too.
-          files:
-            - "**/internal/*/handler.go"
-          deny:
-            - pkg: github.com/jackc/pgx/v5
-              desc: the transport has no database access; map domain errors from the service instead (ADR-0003)
     forbidigo:
       # ADR-0002 §1: main opens the pgxpool.Pool and passes it in. Type-aware, so aliased and dot imports count.
       # cmd/ and internal/testdb are allowed (exclusions below).

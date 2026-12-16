@@ -19,8 +19,8 @@ func TestCommand(t *testing.T) {
 		file string
 		want []string
 	}{
-		{"go file lints its package", filepath.Join(root, "internal", "catalog", "service.go"), []string{"task", "lint:go", "PKGS=./internal/catalog"}},
-		{"go test file lints its package", filepath.Join(root, "cmd", "brigade", "main_test.go"), []string{"task", "lint:go", "PKGS=./cmd/brigade"}},
+		{"go file lints its package and runs archtest", filepath.Join(root, "internal", "catalog", "service.go"), []string{"task", "hook:go", "PKGS=./internal/catalog"}},
+		{"go test file lints its package and runs archtest", filepath.Join(root, "cmd", "brigade", "main_test.go"), []string{"task", "hook:go", "PKGS=./cmd/brigade"}},
 		{"migration runs squawk through the task", filepath.Join(root, "migrations", "20261212154831_catalog.sql"), []string{"task", "lint:squawk", "FILES=migrations/20261212154831_catalog.sql"}},
 		{"query file is not a migration", filepath.Join(root, "internal", "catalog", "queries.sql"), nil},
 		{"markdown has no check", filepath.Join(root, "docs", "roadmap.md"), nil},

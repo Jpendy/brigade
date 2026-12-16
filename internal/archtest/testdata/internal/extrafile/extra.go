@@ -1,3 +1,0 @@
-package extrafile
-
-func helper() {}

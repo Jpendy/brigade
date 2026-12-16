@@ -16,8 +16,7 @@ const fixtures = "testdata/internal"
 
 func TestFindDomainsFindsFixtures(t *testing.T) {
 	got := findDomains(t, fixtures)
-	// noregister has no Register and no db package, so it is found only through its handler.go and service.go.
-	want := []string{"builder", "dbonly", "extrafile", "handlerreach", "layered", "leakyrows", "noregister", "noservice", "registerinservice", "tagged"}
+	want := []string{"badimports", "builder", "extrapkg", "handwritten", "layered", "leakyrows", "noregister", "noservice", "tagged", "unnamed"}
 	if !slices.Equal(got, want) {
 		t.Errorf("findDomains = %v, want %v", got, want)
 	}
@@ -26,51 +25,94 @@ func TestFindDomainsFindsFixtures(t *testing.T) {
 func TestCheckDomainFlagsFixtures(t *testing.T) {
 	cases := []struct {
 		domain string
-		want   string // a substring of every problem
-		n      int
+		want   []string // one substring per problem, in order
 	}{
-		{"layered", "", 0},
-		{"dbonly", "missing handler.go", 1},
-		{"noservice", "missing service.go", 1},
-		{"tagged", "has a struct tag", 1},
-		{"extrafile", "has extra.go", 1},
-		{"noregister", "doesn't declare Register", 1},
-		{"registerinservice", "doesn't declare Register", 1},
-		// The wrapped row, the embedded and aliased Queries and the signature are flagged; the named Queries field is not.
-		{"leakyrows", "outside a function body", 4},
-		{"handlerreach", "handler.go:9 uses the service's q field", 1},
+		{"layered", nil},
+		{"tagged", []string{"has a struct tag"}},
+		{"noservice", []string{"has no service package"}},
+		{"noregister", []string{"noregisterhttp doesn't declare Register"}},
+		{"extrapkg", []string{"has the folder extrapkgdb", "has internal/cache", "has the folder repo", "has the folder extrapkghttp/sub"}},
+		// The exported field, the embedded Queries, the alias, Pool's and Find's results, Visit's callback and
+		// Tx's result from pgx's root package. The unexported fields, find's signature and New's pool parameter are allowed.
+		{"leakyrows", []string{
+			"service.go:12 puts rows.Row", "service.go:13 puts rows.Queries", "service.go:17 puts rows.Row",
+			"service.go:19 puts pgxpool.Pool", "service.go:21 puts rows.Row", "service.go:23 puts rows.Queries",
+			"service.go:29 puts pgx.Tx", "service.go:36 puts rows.Queries",
+		}},
+		// Hand-written files under a generated header, flagged by their names (extra.sql.go has no extra.sql),
+		// and a generated name with no header.
+		{"handwritten", []string{
+			"has internal/handwrittendb/extra.sql.go, which sqlc doesn't generate",
+			"internal/handwrittendb/models.go doesn't start with sqlc's header",
+			"has internal/handwrittendb/pricing.go, which sqlc doesn't generate",
+		}},
+		{"unnamed", []string{"declares no type Service", "declares no func New"}},
 	}
 	for _, c := range cases {
-		problems := checkDomain(filepath.Join(fixtures, c.domain))
-		ok := len(problems) == c.n
-		for _, p := range problems {
-			ok = ok && strings.Contains(p, c.want)
-		}
-		if !ok {
-			t.Errorf("%s: want %d problems containing %q, got %v", c.domain, c.n, c.want, problems)
-		}
+		checkProblems(t, c.domain, checkDomain(filepath.Join(fixtures, c.domain), c.domain), c.want)
 	}
 }
 
-func TestDepguardProblemsFlagsFixtures(t *testing.T) {
-	cases := map[string]string{
-		"ok.yml":       "",
-		"missing.yml":  "no depguard rule denies",
-		"negation.yml": "no depguard rule denies",
-		"disabled.yml": "isn't in linters.enable",
-		"excluded.yml": "exclusion rule turns depguard off",
+func TestImportProblemsFlagsFixtures(t *testing.T) {
+	checkProblems(t, "layered", importProblems(filepath.Join(fixtures, "layered"), "layered"), nil)
+	checkProblems(t, "badimports", importProblems(filepath.Join(fixtures, "badimports"), "badimports"), []string{
+		"service.go:4 imports encoding/json;", "service.go:5 imports encoding/json/v2", "service.go:6 imports net/http;",
+		"service.go:7 imports net/http/httptest", "service.go:9 imports github.com/Jpendy/brigade/internal/httpjson",
+		"service.go:10 imports github.com/Jpendy/brigade/internal/testdb; it opens a database",
+		"badimportshttp/handler.go:6 imports github.com/jackc/pgx/v5",
+		"badimportshttp/handler.go:8 imports github.com/Jpendy/brigade/pkg/dbx; from this module",
+		"badimportshttp/handler.go:10 dot-imports",
+		"badimportshttp/handler.go:11 imports github.com/Jpendy/brigade/internal/badimports/internal/badimportsdb",
+		"badimportshttp/handler.go:12 imports github.com/Jpendy/brigade/internal/layered/internal/layereddb",
+		"badimportshttp/handler.go:13 imports github.com/Jpendy/brigade/internal/testdb; it opens a database",
+	})
+}
+
+// checkProblems fails unless there is one problem per want, each containing its want.
+func checkProblems(t *testing.T, name string, got, want []string) {
+	t.Helper()
+	ok := len(got) == len(want)
+	for i := range want {
+		ok = ok && strings.Contains(got[i], want[i])
 	}
-	for name, want := range cases {
-		cfg, err := fs.ReadFile(os.DirFS("testdata/depguard"), name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		problems := depguardProblems(t, cfg, "shop")
-		switch {
-		case want == "" && len(problems) > 0:
-			t.Errorf("%s: want no problems, got %v", name, problems)
-		case want != "" && (len(problems) != 1 || !strings.Contains(problems[0], want)):
-			t.Errorf("%s: want one problem containing %q, got %v", name, want, problems)
+	if !ok {
+		t.Errorf("%s: want problems containing %q, got %q", name, want, got)
+	}
+}
+
+func TestAPISurfaceListsFixture(t *testing.T) {
+	got, err := apiSurface(filepath.Join(fixtures, "layered"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Unexported names (note, q, pool, row) are left out, and so are parameter names.
+	want := []string{
+		"const Max",
+		"func New(*pgxpool.Pool) *Service",
+		"method (*Service) Get(context.Context, int64) (Thing, error)",
+		"type ID = int64",
+		"type Page[T any] struct",
+		"type Page[T any] struct, Items []T",
+		"type Reader interface",
+		"type Reader interface, Read() error",
+		"type Reader interface, embedded io.Closer",
+		"type Service struct",
+		"type Thing struct",
+		"type Thing struct, ID int64",
+		"type Thing struct, Name string",
+		"var ErrMissing",
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("apiSurface(layered) =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
+	}
+	leaky, err := apiSurface(filepath.Join(fixtures, "leakyrows"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The embedded field, and the exported field of an unexported type, which embedding would promote.
+	for _, w := range []string{"type Service struct, embedded *rows.Queries", "type raw struct, Insert func()"} {
+		if !slices.Contains(leaky, w) {
+			t.Errorf("apiSurface(leakyrows) misses %q: %q", w, leaky)
 		}
 	}
 }
@@ -94,14 +136,51 @@ func TestSkipProblemsFlagsFixture(t *testing.T) {
 
 func TestCrossDomainNewsFlagsFixture(t *testing.T) {
 	isDomain := map[string]bool{"builder": true, "layered": true, "tagged": true}
-	calls, err := crossDomainNews(filepath.Join(fixtures, "builder"), "builder", isDomain)
+	var calls []string
+	// The service and its transport, as TestNoCrossDomainConstruction walks them.
+	for _, dir := range domainPackages(filepath.Join(fixtures, "builder"), "builder") {
+		c, err := crossDomainNews(dir, "builder", isDomain)
+		if err != nil {
+			t.Fatal(err)
+		}
+		calls = append(calls, c...)
+	}
+	// One plain import and one aliased in the service, and one in the transport: all must be caught.
+	want := []string{"layered.New", "tags.New", "layered.New"}
+	ok := len(calls) == len(want)
+	for i := range want {
+		ok = ok && strings.Contains(calls[i], want[i])
+	}
+	if !ok || !strings.Contains(calls[2], "builderhttp") {
+		t.Errorf("want calls to %v, the last in builderhttp, got %v", want, calls)
+	}
+}
+
+func TestSharedImportProblemsFlagsFixture(t *testing.T) {
+	checkProblems(t, "shared/leaky", sharedImportProblems("testdata/shared/leaky"), []string{
+		"leaky.go:6 imports github.com/jackc/pgx/v5", "leaky.go:8 imports github.com/Jpendy/brigade/internal/orders/internal/ordersdb",
+		"leaky.go:9 imports github.com/Jpendy/brigade/internal/testdb", "leaky.go:10 imports github.com/Jpendy/brigade/pkg/dbx",
+	})
+}
+
+func TestSuppressionProblemsFlagsFixture(t *testing.T) {
+	src, err := fs.ReadFile(os.DirFS("testdata/nolint"), "suppressed.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	// One plain import and one aliased: both must be caught.
-	if len(calls) != 2 || !strings.Contains(calls[0], "layered.New") || !strings.Contains(calls[1], "tags.New") {
-		t.Errorf("want calls to layered.New and tags.New, got %v", calls)
-	}
+	checkProblems(t, "nolint", suppressionProblems(string(src)), []string{
+		"line 6 switches off depguard", "line 7 switches off gochecknoglobals", "line 8 switches off forbidigo",
+		"line 9 switches off all",
+	})
+}
+
+func TestAPIProblemsFlagsFixture(t *testing.T) {
+	// drifted's pin is out of date both ways, pinned matches its file, unpinned has none, and gone.txt pins a
+	// domain that doesn't exist. The comment lines in each pin are skipped.
+	checkProblems(t, "api", apiProblems(t, "testdata/api/internal", "testdata/api/pins", false), []string{
+		"drifted: exports func Extra(), which isn't pinned", "drifted: pins func Gone(), which the code no longer exports",
+		"unpinned: no pinned API", "gone.txt pins the API of gone",
+	})
 }
 
 func TestMigrationProblemsFlagsFixture(t *testing.T) {
@@ -122,6 +201,27 @@ func TestMigrationProblemsFlagsFixture(t *testing.T) {
 // dropping forbidigo from the enabled linters fails it too. The fixture opens a pool through a plain,
 // an aliased and a dot import.
 func TestForbidigoFlagsPoolFixture(t *testing.T) {
+	out, err := lintPoolFixture(t)
+	for _, call := range []string{"`pgxpool.New`", "`pp.NewWithConfig`", "`New`"} {
+		if !strings.Contains(out, "use of "+call+" forbidden") {
+			t.Errorf("want forbidigo to flag %s (golangci-lint err: %v), got:\n%s", call, err, out)
+		}
+	}
+}
+
+// TestDepguardFlagsPoolFixture is the self-test for depguard's repo-wide bans (ADR-0002 §1): it fails if
+// depguard is dropped from the enabled linters, excluded, or its pgx-only rule stops matching.
+// The fixture imports database/sql.
+func TestDepguardFlagsPoolFixture(t *testing.T) {
+	out, err := lintPoolFixture(t)
+	if !strings.Contains(out, "import 'database/sql' is not allowed from list 'pgx-only'") {
+		t.Errorf("want depguard to flag database/sql (golangci-lint err: %v), got:\n%s", err, out)
+	}
+}
+
+// lintPoolFixture runs golangci-lint with the repo's config on testdata/pool and returns its output.
+func lintPoolFixture(t *testing.T) (string, error) {
+	t.Helper()
 	// go test caches by the files this process reads, not golangci-lint's, so read its inputs here:
 	// a change to the config or the fixture then reruns the test instead of reusing a cached pass.
 	fsys := os.DirFS(root)
@@ -137,9 +237,5 @@ func TestForbidigoFlagsPoolFixture(t *testing.T) {
 	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "./internal/archtest/testdata/pool")
 	cmd.Dir = root
 	out, err := cmd.CombinedOutput()
-	for _, call := range []string{"`pgxpool.New`", "`pp.NewWithConfig`", "`New`"} {
-		if !strings.Contains(string(out), "use of "+call+" forbidden") {
-			t.Errorf("want forbidigo to flag %s (golangci-lint err: %v), got:\n%s", call, err, out)
-		}
-	}
+	return string(out), err
 }

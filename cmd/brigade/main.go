@@ -15,7 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Jpendy/brigade/internal/catalog"
+	"github.com/Jpendy/brigade/internal/catalog/cataloghttp"
 	"github.com/Jpendy/brigade/internal/orders"
+	"github.com/Jpendy/brigade/internal/orders/ordershttp"
 )
 
 func main() {
@@ -83,12 +85,12 @@ func run() error {
 }
 
 // newRouter is the service's full HTTP surface: the health checks plus each domain's routes.
-// main only wires: it builds each domain's service and passes it to that domain's Register (ADR-0003).
+// main only wires: it builds each domain's service and passes it to its transport's Register (ADR-0003, ADR-0006).
 func newRouter(pool *pgxpool.Pool) *http.ServeMux {
 	mux := newMux(pool)
 	cat := catalog.New(pool)
-	catalog.Register(mux, cat)
-	orders.Register(mux, orders.New(pool, cat))
+	cataloghttp.Register(mux, cat)
+	ordershttp.Register(mux, orders.New(pool, cat))
 	return mux
 }
 

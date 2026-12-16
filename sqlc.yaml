@@ -1,5 +1,5 @@
 # sqlc generates typed Go from SQL (ADR-0002). One block per domain: each reads the shared
-# migrations and writes its own db package, which only that domain may import (.golangci.yml).
+# migrations and writes its own db package under the domain's internal/, so the compiler lets only that domain import it (ADR-0006).
 version: "2"
 # google/uuid and time.Time, not pgtype, so pgx types stay out of domain functions. Applies to every domain.
 overrides:
@@ -16,15 +16,15 @@ sql:
     gen:
       go:
         package: catalogdb
-        out: internal/catalog/catalogdb
+        out: internal/catalog/internal/catalogdb
         sql_package: pgx/v5
-        omit_unused_structs: true # no models for other domains' tables (ADR-0002 boundary)
+        omit_unused_structs: true # no models for other domains' tables: a domain sees only its own schema (ADR-0002 §2)
   - engine: postgresql
     schema: migrations
     queries: internal/orders/queries.sql
     gen:
       go:
         package: ordersdb
-        out: internal/orders/ordersdb
+        out: internal/orders/internal/ordersdb
         sql_package: pgx/v5
-        omit_unused_structs: true # no models for other domains' tables (ADR-0002 boundary)
+        omit_unused_structs: true # no models for other domains' tables: a domain sees only its own schema (ADR-0002 §2)

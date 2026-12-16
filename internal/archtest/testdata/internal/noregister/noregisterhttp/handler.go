@@ -1,0 +1,3 @@
+package noregisterhttp
+
+func register() {}

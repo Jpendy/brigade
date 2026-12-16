@@ -1,6 +1,6 @@
 # ADR-0001: How we build: work split, review loop and guardrail layers
 
-- **Status:** Accepted. Amended by ADR-0004, ADR-0005
+- **Status:** Accepted. Amended by ADR-0004, ADR-0005, ADR-0006
 - **Date:** 2026-12-11
 - **Deciders:** Jake (owner), with Claude
 

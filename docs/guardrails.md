@@ -3,14 +3,15 @@
 The ADR rules with no check yet: why, and the ticket that will add one. What belongs here, and when entries change, is ADR-0004 §2.
 
 ## Layers (ADR-0001 §2)
-Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package or squawk on the migration, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`). Git hooks: undecided.
+Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package plus the architecture tests, or squawk on the migration, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`). Git hooks: undecided.
 
 ## ADR-0001: How we build
 - **The tier table: who writes each tier and how deeply the owner reviews it** (§1, kept by ADR-0005 §1). Review and the owner: no reasonable automated check.
 - **Every ADR rule has a check or an entry here, and every check we write has a self-test** (§2). Review: the brigade-review guardrail and test lenses, and the brigade-audit `guardrails` matrix. #41 adds a CI check for the first half.
-- **Skipping tests with `go test -skip` or `-run` in the Taskfile or CI** (§2). Review: the guardrail flag marks any change to those files. archtest checks only `Skip` calls in test files.
+- **Skipping tests with `go test -skip` or `-run` in the Taskfile or CI** (§2). Review: the guardrail flag marks any change to those files. archtest checks only `Skip` calls in test files. One `-skip` is deliberate: the Claude hook's `test:arch` leaves out archtest's self-tests (`*Fixture*`) unless archtest itself was edited, and CI runs them.
 - **Dependency and secret scanning** (§2). Not built yet, #26.
 - **The guardrail-change flag's trigger, label and comment calls have no committed self-test** (§2). Its matcher does (`.github/guardrail-flag/match_test.sh`), but the workflow runs only from `main`'s copy (`pull_request_target`), so no fixture PR can exercise the rest in CI. To be break-tested by hand with throwaway PRs after merge (result posted on #36). Review: the brigade-review guardrails lens.
+- **The production layer: SLOs, alerts, canary deploys, feature flags and rollback** (§2). Not built yet, arrives with the deploy phase (`docs/roadmap.md`).
 - **Mutation testing** (§2). Not built yet, arrives in P2 with the ledger (`docs/roadmap.md`).
 - **Signed images** (§2). Not built yet, no phase yet.
 - **Test each behavior at the lowest level that can catch it** (§3). Review: the tests lens; no reasonable automated check.
@@ -20,12 +21,14 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **No cross-schema SQL** (§2): sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes it visible in review. A check arrives with the first outpost (phase 4), when a domain may move to its own database.
 - **IDs are UUIDv7 in a `uuid` column** (§3) and **money is `bigint` cents with a `CHECK`** (§4). Review, until a schema-convention check against the migrated database lands (#32).
 - **One currency, USD, and `subtotal_cents` is a snapshot taken at placement** (amendment 2026-12-13). Review.
+- **The sqlc workarounds: no `sqlc.embed` on the nullable side of a join, and one query per case** (§1). Review: no reasonable automated check.
 - **`price_cents` is an integer in JSON** (§4) and **Go IDs are `uuid.UUID` outside generated code** (§3). Review.
 
 ## ADR-0003: Domain structure
-- **Package per domain** (§1) and **caller-defined interfaces** (§4). Review.
-- **Plain conversions when fields match** (§2), **each kind of rule in its one home** (§3), and **no business rules or transactions in the transport** (§1). Review: no reasonable automated check.
-- **`Register` takes only the service** (§5). Review.
+- **Caller-defined interfaces** (§4). Review.
+- **Plain conversions when fields match** (§2), **each kind of rule in its one home** (§3), and **no business rules in the transport** (§1, kept by ADR-0006 §2). Review: no reasonable automated check. Transactions and SQL in the transport are checked: it can't import pgx, a db package, `testdb` or this module's packages outside `internal/` (ADR-0006 §3).
+- **The transport has its own JSON types and never encodes the service's types directly** (§2). Review: only a type-aware check could see it, and ADR-0006 §2 rejects one. Struct tags on service types are checked, and so are direct HTTP and JSON imports in the service. An indirect one (another domain's transport, a third-party HTTP or JSON library) is review (ADR-0006 §1).
+- **`Register` takes nothing beyond the service** (§5). Review. The transport can't take a database handle: the same import rule (ADR-0006 §3).
 
 ## ADR-0004: How decisions are recorded
 - **An accepted ADR's body is never edited** (§1). Review: the brigade-review rules lens and the brigade-audit drift lens, until #42.
@@ -34,6 +37,10 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Enforcement status lives only in this file, and each entry is removed when its check lands** (§2). Review: the same lenses, and the `guardrails` matrix flags stale entries.
 
 ## ADR-0005: Process principles
-- **The process principles** (§1): a ticket with a tier for every piece of work, a design note for non-trivial tickets, one ticket per PR, a fresh AI review before the owner's, owner-only merge, and an audit at each phase end and whenever an ADR changes. Also `CLAUDE.md`'s working rules. Review and the owner. The brigade-review skill runs the `guardrails` matrix when an ADR changes.
+- **The process principles** (§1): a ticket with a tier for every piece of work, a design note for non-trivial tickets, one ticket per PR, a fresh AI review before the owner's, owner-only merge, and an audit at each phase end and whenever an ADR changes. Also `CLAUDE.md`'s session and working rules. Review and the owner. The brigade-review skill runs the `guardrails` matrix when an ADR changes.
 - **The review report has a plain-language Explained section, and Claude offers a design walkthrough before merge** (§2), and **procedure lives in the brigade-review and brigade-audit skills** (§1). Review and the owner: no reasonable automated check.
 - **A third-party tool's config change has a break test in its PR, plus a committed self-test where one is cheap** (§3). Review: the brigade-review guardrails lens.
+
+## ADR-0006: Language-native guardrails
+- **Each rule uses the first enforcement that can express it, and no quiet change can break a boundary** (§1). Review: the brigade-review guardrails lens.
+- **A deliberate export is a reviewed design decision** (§3). archtest fails until `internal/archtest/api/<d>.txt` is regenerated, and the flag marks that file; whether the export is wise is review.

@@ -1,7 +1,9 @@
 package tagged
 
-type Service struct {
-	Name string `json:"name"`
+type thing struct {
+	ID int64 `json:"id"`
 }
+
+type Service struct{}
 
 func New() *Service { return &Service{} }
