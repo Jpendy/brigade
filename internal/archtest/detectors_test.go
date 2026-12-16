@@ -239,3 +239,20 @@ func lintPoolFixture(t *testing.T) (string, error) {
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
+
+func TestDocsDomainProblemsFlagsFixture(t *testing.T) {
+	checkProblems(t, "docs", docsDomainProblems("testdata/docs/architecture", []string{"alpha", "beta"}), []string{
+		"domain beta has no page", "domain beta has no row", "domain beta has no box", "names ghost, which isn't a domain",
+	})
+}
+
+func TestDiagramLinkProblemsFlagsFixture(t *testing.T) {
+	got, err := diagramLinkProblems("testdata/docs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkProblems(t, "diagram links", got, []string{
+		`architecture/components.md:9: diagram link "../missing/" points to no page`,
+		`architecture/components.md:11: diagram link "../people/#nobody" points to no heading`,
+	})
+}

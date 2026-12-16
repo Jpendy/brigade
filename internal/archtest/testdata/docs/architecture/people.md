@@ -1,0 +1,3 @@
+# People (fixture)
+
+## Customer
