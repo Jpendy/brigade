@@ -2,3 +2,6 @@
 # Local secrets and per-user agent settings: never committed.
 .env
 .claude/settings.local.json
+
+# Docs site build output (task docs:build)
+/site/

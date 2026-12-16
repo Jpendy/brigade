@@ -8,6 +8,10 @@ vars:
   # Local dev database from compose.yaml. Override with DATABASE_URL in the environment.
   DATABASE_URL: '{{.DATABASE_URL | default "postgres://brigade:brigade@localhost:5432/brigade?sslmode=disable"}}'
 
+  # The docs site's builder (#23): the official image, pinned by digest so a moved tag can't change it. Bump on purpose.
+  # Material for MkDocs reaches end of life on 2027-05-05; the move to Zensical is #62, so its warning is off.
+  MKDOCS_IMAGE: squidfunk/mkdocs-material:9.8.2@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
+
 env:
   POSTGRES_IMAGE: postgres:{{.POSTGRES_TAG}}
 
@@ -79,6 +83,16 @@ tasks:
     desc: Build every binary
     cmds:
       - go build -o bin/ ./cmd/...
+
+  docs:build:
+    desc: Build the docs site into site/ in strict mode (needs Docker), as CI does
+    cmds:
+      - docker run --rm -e NO_MKDOCS_2_WARNING=1 -v "{{.ROOT_DIR}}:/docs" {{.MKDOCS_IMAGE}} build
+
+  docs:serve:
+    desc: Serve the docs site at http://127.0.0.1:8000 with live reload (needs Docker)
+    cmds:
+      - docker run --rm -it -e NO_MKDOCS_2_WARNING=1 -p 127.0.0.1:8000:8000 -v "{{.ROOT_DIR}}:/docs" {{.MKDOCS_IMAGE}}
 
   up:
     desc: Start local Postgres and apply migrations

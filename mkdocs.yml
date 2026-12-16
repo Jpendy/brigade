@@ -1,0 +1,61 @@
+# The docs site (#23). Built by `task docs:build` from the pinned image in Taskfile.yml, in strict mode, so any
+# warning below fails the build. Pages are the repo's own Markdown, so GitHub renders the same files.
+site_name: Brigade
+site_description: A food delivery platform, built to learn and show system design
+site_url: https://jpendy.github.io/brigade/
+repo_url: https://github.com/Jpendy/brigade
+edit_uri: edit/main/docs/
+
+docs_dir: docs
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+
+# Strict mode turns each of these warnings into a failed build: a page missing from nav, a link to a missing page
+# or anchor, or an absolute link that would break off GitHub.
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
+  anchors: warn
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  # Mermaid diagrams: ```mermaid fences, the same syntax GitHub renders.
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Decisions:
+      - adr/0001-how-we-build.md
+      - adr/0002-data-access.md
+      - adr/0003-domain-structure.md
+      - adr/0004-decision-records.md
+      - adr/0005-process-principles.md
+      - adr/0006-language-native-guardrails.md
+  - Guardrails: guardrails.md
+  - Roadmap: roadmap.md
