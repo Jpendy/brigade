@@ -63,6 +63,7 @@ nav:
       - Flows:
           - architecture/flows/place-order.md
   - Decisions:
+      - Timeline: adr/timeline.md
       - adr/0001-how-we-build.md
       - adr/0002-data-access.md
       - adr/0003-domain-structure.md

@@ -25,6 +25,7 @@ tasks:
     cmds:
       - task: lint:go
       - sqlc diff # fails if the generated code doesn't match the SQL (ADR-0002 §1); fix with `task generate`
+      - go run ./tools/adrtimeline -check # fails if docs/adr/timeline.md is stale (#23); fix with `task docs:timeline`
       - task: lint:migrations
 
   lint:migrations:
@@ -87,6 +88,11 @@ tasks:
     desc: Build every binary
     cmds:
       - go build -o bin/ ./cmd/...
+
+  docs:timeline:
+    desc: Regenerate docs/adr/timeline.md from the ADR files
+    cmds:
+      - go run ./tools/adrtimeline
 
   docs:build:
     desc: Build the docs site into site/ in strict mode (needs Docker), as CI does
