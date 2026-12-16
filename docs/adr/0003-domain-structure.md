@@ -72,3 +72,7 @@ flowchart TD
     kind -- "The domain's data:<br/>the restaurant sells this item, the order exists" --> biz["Service<br/>a domain error, mapped by the transport to 404 or 422"]
     kind -- "Must hold for every row,<br/>whatever the caller:<br/>quantity > 0, prices >= 0, foreign keys" --> inv["Database constraint<br/>the last line of defense"]
 ```
+- **2026-12-16:** Options considered, recorded for the docs site (#23). Taken from this ADR's Rejected list and the design note on #19.
+    - **One type per domain doing HTTP and rules together** (orders' handler and service merged, as catalog was before #20). Rejected: the core will be called from Kafka consumers, gRPC and a GraphQL BFF, so the rules must be reusable without HTTP, and HTTP concerns would spread into the logic (#19).
+    - **Full hexagonal (ports and adapters), with an interface at every boundary.** Rejected: ceremony without second implementations; Go's caller-defined interfaces give the same seam the day it's needed.
+    - **Package per layer** (`internal/handlers`, `internal/services`). Rejected: spreads one capability across the tree and works against ADR-0002's domain boundary.

@@ -45,3 +45,8 @@ This amends ADR-0001 §2. A change to a third-party tool's config (golangci-lint
 - The process now spans an ADR and two skills, so a reader follows the pointers to see how a PR actually runs.
 
 ## Amendments
+- **2026-12-16:** Options considered, recorded for the docs site (#23). Taken from this ADR's Context and the tickets #52 and #54.
+    - **Keep the step-by-step procedure in ADR-0001 §1.** Rejected: since ADR-0004 every detail could change only through a new ADR, as #52 found, and many details are about how this owner works, not the architecture.
+    - **Keep the pre-merge questions, reshaped** (#52's attempt). Rejected: they quizzed the owner on implementation details seconds after the code was written and were skipped on PRs #30, #40 and #53; one offer of a design walkthrough instead (#54).
+    - **Keep the learning-debt list.** Rejected: it lives outside the repo, where nothing checks it.
+    - **Third-party tool configs get a break test only, never a committed test** (ADR-0001 §2 as written). Rejected where a committed self-test is cheap, as #43 showed.

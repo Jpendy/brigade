@@ -19,7 +19,13 @@ Every decision and amendment, generated from each ADR's header and its `## Amend
 ### 2026-12-16
 
 - **[ADR-0006](0006-language-native-guardrails.md) accepted:** Language-native guardrails, and each domain's layers as packages
+- **[ADR-0001](0001-how-we-build.md) amended:** Options considered, recorded for the docs site (#23). Taken from this ADR's own Context and Decision; PR #1 records no others.
+- **[ADR-0002](0002-data-access.md) amended:** Options considered, recorded for the docs site (#23). Taken from this ADR's text and the design note on #15.
 - **[ADR-0003](0003-domain-structure.md) amended:** §3 drawn as a flowchart, below, for the docs site. It changes no rule (#23).
+- **[ADR-0003](0003-domain-structure.md) amended:** Options considered, recorded for the docs site (#23). Taken from this ADR's Rejected list and the design note on #19.
+- **[ADR-0004](0004-decision-records.md) amended:** Options considered, recorded for the docs site (#23). Taken from this ADR's text and the ticket #37.
+- **[ADR-0005](0005-process-principles.md) amended:** Options considered, recorded for the docs site (#23). Taken from this ADR's Context and the tickets #52 and #54.
+- **[ADR-0006](0006-language-native-guardrails.md) amended:** Options considered, recorded for the docs site (#23). Taken from this ADR's text and the ticket #57.
 
 ### 2026-12-15
 
