@@ -11,6 +11,9 @@ vars:
   # The docs site's builder (#23): the official image, pinned by digest so a moved tag can't change it. Bump on purpose.
   # Material for MkDocs reaches end of life on 2027-05-05; the move to Zensical is #62, so its warning is off.
   MKDOCS_IMAGE: squidfunk/mkdocs-material:9.8.2@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
+  # Parses the docs' Mermaid diagrams, which strict mode can't (the browser draws them). Major version 11, the one the
+  # site loads (mermaid@11), so a diagram that passes here draws there.
+  MERMAID_IMAGE: minlag/mermaid-cli:11.17.1@sha256:7b18341ab7398a0cfd290fdbf066243151c0adb4cbf5b81d8cf074f82019ec6f
 
 env:
   POSTGRES_IMAGE: postgres:{{.POSTGRES_TAG}}
@@ -88,6 +91,16 @@ tasks:
     desc: Build the docs site into site/ in strict mode (needs Docker), as CI does
     cmds:
       - docker run --rm -e NO_MKDOCS_2_WARNING=1 -v "{{.ROOT_DIR}}:/docs" {{.MKDOCS_IMAGE}} build
+
+  # mmdc renders every mermaid block in a Markdown file and exits non-zero if one doesn't parse. The output goes to
+  # the container's /tmp, so nothing is written to the repo.
+  docs:diagrams:
+    desc: Check that every Mermaid diagram in docs/ parses (needs Docker)
+    cmds:
+      - |
+        for f in $(grep -rl --include='*.md' '```mermaid' docs); do
+          docker run --rm -v "{{.ROOT_DIR}}:/data" {{.MERMAID_IMAGE}} -q -i "$f" -o /tmp/out.md || exit 1
+        done
 
   docs:serve:
     desc: Serve the docs site at http://127.0.0.1:8000 with live reload (needs Docker)

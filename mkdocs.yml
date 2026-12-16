@@ -50,6 +50,16 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Architecture:
+      - architecture/index.md
+      - architecture/context.md
+      - architecture/containers.md
+      - architecture/components.md
+      - People: architecture/people.md
+      - architecture/core-service.md
+      - architecture/postgres.md
+      - architecture/catalog.md
+      - architecture/orders.md
   - Decisions:
       - adr/0001-how-we-build.md
       - adr/0002-data-access.md
