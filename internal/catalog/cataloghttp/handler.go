@@ -49,19 +49,19 @@ func (h *handler) listRestaurants(w http.ResponseWriter, r *http.Request) {
 		out = append(out, restaurantResponse(rest)) // same fields; JSON tags don't count for a conversion
 	}
 	// An object, not a bare array, so cursor pagination (R10) can add next_cursor without breaking clients.
-	httpjson.Write(w, http.StatusOK, map[string]any{"restaurants": out})
+	httpjson.Write(w, r, http.StatusOK, map[string]any{"restaurants": out})
 }
 
 func (h *handler) getMenu(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		httpjson.Error(w, http.StatusBadRequest, "invalid restaurant id")
+		httpjson.Error(w, r, http.StatusBadRequest, "invalid restaurant id")
 		return
 	}
 	m, err := h.c.Menu(r.Context(), id)
 	switch {
 	case errors.Is(err, catalog.ErrRestaurantNotFound):
-		httpjson.Error(w, http.StatusNotFound, "restaurant not found")
+		httpjson.Error(w, r, http.StatusNotFound, "restaurant not found")
 	case err != nil:
 		httpjson.ServerError(w, r, err)
 	default:
@@ -69,7 +69,7 @@ func (h *handler) getMenu(w http.ResponseWriter, r *http.Request) {
 		for _, it := range m.Items {
 			items = append(items, menuItemResponse(it))
 		}
-		httpjson.Write(w, http.StatusOK, map[string]any{
+		httpjson.Write(w, r, http.StatusOK, map[string]any{
 			"restaurant": restaurantResponse(m.Restaurant),
 			"items":      items,
 		})

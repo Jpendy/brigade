@@ -116,11 +116,11 @@ func (h *handler) post(w http.ResponseWriter, r *http.Request) {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&req); err != nil {
-		httpjson.Error(w, http.StatusBadRequest, "invalid request body")
+		httpjson.Error(w, r, http.StatusBadRequest, "invalid request body")
 		return
 	}
 	if msg := req.validate(); msg != "" {
-		httpjson.Error(w, http.StatusBadRequest, msg)
+		httpjson.Error(w, r, http.StatusBadRequest, msg)
 		return
 	}
 
@@ -128,9 +128,9 @@ func (h *handler) post(w http.ResponseWriter, r *http.Request) {
 	var unavailable *orders.UnavailableError
 	switch {
 	case errors.Is(err, catalog.ErrRestaurantNotFound):
-		httpjson.Error(w, http.StatusNotFound, "restaurant not found")
+		httpjson.Error(w, r, http.StatusNotFound, "restaurant not found")
 	case errors.As(err, &unavailable):
-		httpjson.Write(w, http.StatusUnprocessableEntity, map[string]any{
+		httpjson.Write(w, r, http.StatusUnprocessableEntity, map[string]any{
 			"error":         unavailable.Error(),
 			"menu_item_ids": unavailable.IDs,
 		})
@@ -138,23 +138,23 @@ func (h *handler) post(w http.ResponseWriter, r *http.Request) {
 		httpjson.ServerError(w, r, err)
 	default:
 		w.Header().Set("Location", "/orders/"+o.ID.String())
-		httpjson.Write(w, http.StatusCreated, toResponse(o))
+		httpjson.Write(w, r, http.StatusCreated, toResponse(o))
 	}
 }
 
 func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(r.PathValue("id"))
 	if err != nil {
-		httpjson.Error(w, http.StatusBadRequest, "invalid order id")
+		httpjson.Error(w, r, http.StatusBadRequest, "invalid order id")
 		return
 	}
 	o, err := h.s.Get(r.Context(), id)
 	switch {
 	case errors.Is(err, orders.ErrOrderNotFound):
-		httpjson.Error(w, http.StatusNotFound, "order not found")
+		httpjson.Error(w, r, http.StatusNotFound, "order not found")
 	case err != nil:
 		httpjson.ServerError(w, r, err)
 	default:
-		httpjson.Write(w, http.StatusOK, toResponse(o))
+		httpjson.Write(w, r, http.StatusOK, toResponse(o))
 	}
 }
