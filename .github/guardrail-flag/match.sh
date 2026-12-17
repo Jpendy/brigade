@@ -27,6 +27,11 @@ paths=(
   tools/claudehook/
   mkdocs.yml
   tools/adrtimeline/
+  # ADR-0007's checks that live beside main: the middleware order, the chain on every route, and the lint fixture
+  # that proves each forbidigo exclusion lifts only its own ban.
+  cmd/brigade/chain_test.go
+  cmd/brigade/integration_test.go
+  cmd/brigade/testdata/
 )
 
 while IFS= read -r file || [ -n "$file" ]; do

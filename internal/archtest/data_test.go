@@ -9,7 +9,7 @@ import (
 )
 
 // The ADR-0002 check that squawk can't express. Where the pool is opened (§1) is forbidigo's
-// job in .golangci.yml; TestForbidigoFlagsPoolFixture is its self-test.
+// job in .golangci.yml; TestLintFlagsFixture is its self-test.
 
 // root is the repo root; go test runs in internal/archtest.
 const root = "../.."

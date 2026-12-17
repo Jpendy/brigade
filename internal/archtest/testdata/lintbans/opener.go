@@ -1,5 +1,5 @@
 // Opens its own pool through the plain import: flagged. aliased.go and dot.go do the same through an alias and a dot import.
-package pool
+package lintbans
 
 import (
 	"context"

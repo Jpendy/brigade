@@ -5,8 +5,14 @@ the [components](components.md) page.
 
 ## What it does
 
-- **Wiring only in `main`.** `main` reads its config from the environment, builds each domain's service and passes it
-  to that domain's transport (`Register`). It holds no business logic ([ADR-0003](../adr/0003-domain-structure.md)).
+- **Wiring only in `main`.** `main` loads its config, builds each domain's service and passes it to that domain's
+  transport (`Register`). It holds no business logic ([ADR-0003](../adr/0003-domain-structure.md)).
+- **One middleware chain around every route** ([ADR-0007](../adr/0007-middleware-config-logging.md)), outermost first:
+    1. **Request ID:** kept from the `X-Request-ID` header if it looks safe, otherwise a new UUIDv7. Echoed in the
+       response and put on every log line written for the request.
+    2. **Access log:** one line per request with the method, route, status, duration and request ID.
+    3. **Recovery:** a panic becomes a 500, and its stack is logged.
+- **Structured logs:** JSON on stdout, one object per line, with `request_id` on every line written for a request.
 - **Health checks.** `GET /livez` says the process is up and checks nothing else, so a database outage doesn't restart
   every copy. `GET /readyz` pings Postgres, so a copy that can't reach it leaves the load balancer until it can.
 - **Graceful shutdown.** On SIGTERM it stops taking requests and lets those in flight finish, for up to 10 seconds.
@@ -15,11 +21,15 @@ the [components](components.md) page.
 
 ## Configuration
 
+`internal/config` reads these once at startup. If any is missing or invalid, the service stops with one error naming
+each bad setting. No other code reads the environment ([ADR-0007](../adr/0007-middleware-config-logging.md)).
+
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | Postgres connection string. Required. |
-| `PORT` | Port to listen on. Default `8080`. |
+| `PORT` | Port to listen on, 1 to 65535. Default `8080`. |
 | `HOST` | Interface to listen on. Empty means all; local dev sets `127.0.0.1`. |
+| `LOG_LEVEL` | Lowest level logged: `debug`, `info`, `warn` or `error`. Default `info`. |
 
 ## Run it
 

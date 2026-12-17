@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -8,11 +9,11 @@ import (
 	"github.com/Jpendy/brigade/internal/testdb"
 )
 
-// TestServiceAgainstPostgres runs the wired router against a real, migrated Postgres:
-// readiness passes, and each domain's routes are registered.
+// TestServiceAgainstPostgres runs the wired handler against a real, migrated Postgres:
+// readiness passes, each domain's routes are registered, and every response goes through the middleware.
 func TestServiceAgainstPostgres(t *testing.T) {
 	pool := testdb.Start(t)
-	mux := newRouter(pool)
+	h := newHandler(slog.New(slog.DiscardHandler), pool)
 
 	tests := []struct {
 		path string
@@ -25,9 +26,12 @@ func TestServiceAgainstPostgres(t *testing.T) {
 	}
 	for _, tt := range tests {
 		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
 		if rec.Code != tt.want {
 			t.Errorf("GET %s status = %d, want %d; body %s", tt.path, rec.Code, tt.want, rec.Body)
+		}
+		if rec.Header().Get("X-Request-ID") == "" {
+			t.Errorf("GET %s has no X-Request-ID header: the middleware chain isn't applied", tt.path)
 		}
 	}
 }

@@ -23,6 +23,9 @@ internal/archtest/arch_test.go
 tools/claudehook/main.go
 mkdocs.yml
 tools/adrtimeline/main.go
+cmd/brigade/chain_test.go
+cmd/brigade/integration_test.go
+cmd/brigade/testdata/lintbans/allowed.go
 .golangci.yml.bak
 sub/mise.toml
 internal/archtestx/a.go
@@ -30,6 +33,7 @@ tools/adrtimelinex/a.go
 .claudex
 docs/guardrails.md
 cmd/brigade/main.go
+cmd/brigade/health_test.go
 '
 
 want='.golangci.yml
@@ -51,7 +55,10 @@ mise.local.toml
 internal/archtest/arch_test.go
 tools/claudehook/main.go
 mkdocs.yml
-tools/adrtimeline/main.go'
+tools/adrtimeline/main.go
+cmd/brigade/chain_test.go
+cmd/brigade/integration_test.go
+cmd/brigade/testdata/lintbans/allowed.go'
 
 got=$(printf '%s' "$input" | bash "$(dirname "$0")/match.sh")
 

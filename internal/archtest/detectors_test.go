@@ -170,7 +170,7 @@ func TestSuppressionProblemsFlagsFixture(t *testing.T) {
 	}
 	checkProblems(t, "nolint", suppressionProblems(string(src)), []string{
 		"line 6 switches off depguard", "line 7 switches off gochecknoglobals", "line 8 switches off forbidigo",
-		"line 9 switches off all",
+		"line 9 switches off all", "line 10 switches off sloglint",
 	})
 }
 
@@ -196,45 +196,67 @@ func TestMigrationProblemsFlagsFixture(t *testing.T) {
 	}
 }
 
-// TestForbidigoFlagsPoolFixture is the self-test for the forbidigo rule in .golangci.yml that keeps
-// pool opening in main (ADR-0002 §1). It runs golangci-lint with the repo's config, as CI does, so
-// dropping forbidigo from the enabled linters fails it too. The fixture opens a pool through a plain,
-// an aliased and a dot import.
-func TestForbidigoFlagsPoolFixture(t *testing.T) {
-	out, err := lintPoolFixture(t)
-	for _, call := range []string{"`pgxpool.New`", "`pp.NewWithConfig`", "`New`"} {
-		if !strings.Contains(out, "use of "+call+" forbidden") {
-			t.Errorf("want forbidigo to flag %s (golangci-lint err: %v), got:\n%s", call, err, out)
+// TestLintFlagsFixture is the self-test for every ban golangci-lint enforces (forbidigo, depguard, sloglint). It runs
+// golangci-lint with the repo's config, as CI does, so dropping a linter, a rule or a pattern fails it. Each file in
+// internal/archtest/testdata/lintbans breaks one ban, and every break must be reported; a new ban adds its fixture
+// file there and its message here. cmd/brigade/testdata/lintbans/allowed.go sits where some bans are lifted, and
+// checks that each exclusion covering cmd/ lifts only its own ban (ADR-0007 §4). The env exclusion doesn't cover cmd/,
+// so this doesn't check it (docs/guardrails.md).
+func TestLintFlagsFixture(t *testing.T) {
+	out, err := lintFixtures(t)
+	var bans, allowed strings.Builder
+	for l := range strings.Lines(out) {
+		if strings.Contains(l, "allowed.go:") {
+			allowed.WriteString(l)
+		} else {
+			bans.WriteString(l)
+		}
+	}
+	for _, want := range []string{
+		// ADR-0002 §1: only main opens the pool, through a plain, an aliased and a dot import; pgx, not database/sql.
+		"use of `pgxpool.New` forbidden", "use of `pp.NewWithConfig` forbidden", "use of `New` forbidden",
+		"import 'database/sql' is not allowed from list 'pgx-only'",
+		// ADR-0007: no fresh contexts, no environment reads outside internal/config, slog only, with the context.
+		"use of `context.Background` forbidden", "use of `context.TODO` forbidden",
+		"use of `os.Getenv` forbidden", "use of `os.LookupEnv` forbidden", "use of `os.Environ` forbidden",
+		"use of `log.Printf` forbidden", "use of `fmt.Println` forbidden",
+		"InfoContext should be used instead (sloglint)",
+	} {
+		if !strings.Contains(bans.String(), want) {
+			t.Errorf("want %q (golangci-lint err: %v), got:\n%s", want, err, out)
+		}
+	}
+	if !strings.Contains(allowed.String(), "use of `os.Getenv` forbidden") {
+		t.Errorf("want os.Getenv flagged under cmd/: an exclusion lifts more than its own ban; got:\n%s", out)
+	}
+	for _, lifted := range []string{"context.Background", "fmt.Println"} {
+		if strings.Contains(allowed.String(), lifted) {
+			t.Errorf("%s is flagged under cmd/, where ADR-0007 allows it; got:\n%s", lifted, out)
 		}
 	}
 }
 
-// TestDepguardFlagsPoolFixture is the self-test for depguard's repo-wide bans (ADR-0002 §1): it fails if
-// depguard is dropped from the enabled linters, excluded, or its pgx-only rule stops matching.
-// The fixture imports database/sql.
-func TestDepguardFlagsPoolFixture(t *testing.T) {
-	out, err := lintPoolFixture(t)
-	if !strings.Contains(out, "import 'database/sql' is not allowed from list 'pgx-only'") {
-		t.Errorf("want depguard to flag database/sql (golangci-lint err: %v), got:\n%s", err, out)
-	}
-}
-
-// lintPoolFixture runs golangci-lint with the repo's config on testdata/pool and returns its output.
-func lintPoolFixture(t *testing.T) (string, error) {
+// lintFixtures runs golangci-lint with the repo's config on both lint fixture folders and returns its output.
+func lintFixtures(t *testing.T) (string, error) {
 	t.Helper()
 	// go test caches by the files this process reads, not golangci-lint's, so read its inputs here:
-	// a change to the config or the fixture then reruns the test instead of reusing a cached pass.
+	// a change to the config or a fixture then reruns the test instead of reusing a cached pass.
 	fsys := os.DirFS(root)
-	inputs, err := fs.Glob(fsys, "internal/archtest/testdata/pool/*.go")
-	if err != nil {
-		t.Fatal(err)
+	var inputs []string
+	for _, pattern := range []string{"internal/archtest/testdata/lintbans/*.go", "cmd/brigade/testdata/lintbans/*.go"} {
+		m, err := fs.Glob(fsys, pattern)
+		if err != nil || len(m) == 0 {
+			t.Fatalf("no fixtures match %s (err: %v)", pattern, err)
+		}
+		inputs = append(inputs, m...)
 	}
 	for _, f := range append(inputs, ".golangci.yml") {
 		if _, err := fs.ReadFile(fsys, f); err != nil {
 			t.Fatal(err)
 		}
 	}
-	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run", "./internal/archtest/testdata/pool")
+	cmd := exec.CommandContext(t.Context(), "golangci-lint", "run",
+		"./internal/archtest/testdata/lintbans", "./cmd/brigade/testdata/lintbans")
 	cmd.Dir = root
 	out, err := cmd.CombinedOutput()
 	return string(out), err

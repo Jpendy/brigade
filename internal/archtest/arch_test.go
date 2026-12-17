@@ -35,7 +35,11 @@ const pgxPath = "github.com/jackc/pgx"
 // Every other folder is a domain and gets every check, so a new domain is checked from its first file.
 // Adding a shared package means adding it here, which the guardrail flag marks for review.
 func isShared(name string) bool {
-	return name == "archtest" || name == "httpjson" || name == "testdb"
+	switch name {
+	case "archtest", "config", "httpjson", "httpmw", "testdb":
+		return true
+	}
+	return false
 }
 
 // mayUseDB reports whether shared package name may import pgx: testdb starts Postgres for tests, and archtest

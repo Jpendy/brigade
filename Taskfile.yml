@@ -55,7 +55,7 @@ tasks:
 
   # archtest's checks on the code, needing no Docker. Its self-tests (every test named *Fixture*) check archtest and
   # .golangci.yml themselves, so an edit elsewhere can't break them; skipping them keeps the hook under a second
-  # (two run golangci-lint). They run when the edit is in internal/archtest, and task test always runs them.
+  # (one runs golangci-lint). They run when the edit is in internal/archtest, and task test always runs them.
   # This is the one deliberate -skip (docs/guardrails.md, ADR-0001 §2).
   test:arch:
     desc: Run the architecture tests' checks (internal/archtest); self-tests too when PKGS is in internal/archtest

@@ -10,7 +10,7 @@ flowchart TB
     customer(["Customer"])
 
     subgraph core["Core service (cmd/brigade)"]
-        main["main<br/><small>Wiring and health checks</small>"]
+        main["main<br/><small>Wiring, middleware chain and health checks</small>"]
 
         subgraph catalog["Catalog domain"]
             cathttp["cataloghttp<br/><small>Transport</small>"]
@@ -76,4 +76,6 @@ Every domain `<d>` has the same shape. Where a given rule belongs is in [ADR-000
 `catalog.Service.AvailableItems`. Each domain's exported API is pinned in `internal/archtest/api/<d>.txt`, so a newly
 exported name shows up in review.
 
-**Shared packages** sit beside the domains: `httpjson` writes JSON responses and errors for every transport.
+**Shared packages** sit beside the domains: `httpjson` writes JSON responses and errors for every transport;
+`httpmw` holds the middleware chain `main` wraps around every route, and the log handler that adds the request ID;
+`config` reads the service's settings once at startup ([ADR-0007](../adr/0007-middleware-config-logging.md)).

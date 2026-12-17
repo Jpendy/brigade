@@ -11,6 +11,7 @@ linters:
     - gosec
     - misspell
     - nolintlint
+    - sloglint
   settings:
     depguard:
       # Repo-wide import bans only. The layer rules inside a domain are the compiler's (each db package sits under
@@ -40,13 +41,35 @@ linters:
             - pkg: github.com/DATA-DOG/go-sqlmock
               desc: no mocked database; test against real Postgres with internal/testdb (ADR-0001)
     forbidigo:
-      # ADR-0002 §1: main opens the pgxpool.Pool and passes it in. Type-aware, so aliased and dot imports count.
-      # cmd/ and internal/testdb are allowed (exclusions below).
+      # Type-aware, so aliased and dot imports count. Where each ban doesn't apply is in the exclusions below, one
+      # rule per ban, matched on its msg: an exclusion names a linter, not a rule, so a path-only one would switch
+      # off every ban there.
       analyze-types: true
       forbid:
+        # ADR-0002 §1: main opens the pgxpool.Pool and passes it in.
         - pattern: ^pgxpool\.New(WithConfig)?$
           pkg: ^github\.com/jackc/pgx/v5/pgxpool$
           msg: open the pool in main and pass it in (ADR-0002 §1)
+        # ADR-0007: a fresh context drops the request's deadline, cancellation and, later, its trace and caller.
+        - pattern: ^context\.(Background|TODO)$
+          pkg: ^context$
+          msg: take the caller's context instead (ADR-0007)
+        # ADR-0007: settings are read once, typed and checked, by internal/config.
+        - pattern: ^os\.(Getenv|LookupEnv|Environ)$
+          pkg: ^os$
+          msg: read settings through internal/config (ADR-0007)
+        # ADR-0007: slog only, so every line is structured and carries the request ID.
+        - pattern: ^log\..*$
+          pkg: ^log$
+          msg: log with slog and the request's context (ADR-0007)
+        - pattern: ^fmt\.Print(f|ln)?$
+          pkg: ^fmt$
+          msg: log with slog and the request's context (ADR-0007)
+    sloglint:
+      # ADR-0007: the request ID reaches a log line only through the context passed to it, so a plain slog.Info in
+      # a handler silently drops it. Wherever a context is in scope (a handler's r counts), the call must use the
+      # Context variant (InfoContext, ErrorContext...).
+      context: scope
     nolintlint:
       # A suppression must name the linter and say why (ADR-0001: guardrails protect themselves).
       require-specific: true
@@ -63,6 +86,22 @@ linters:
       - path: ^(cmd/|internal/testdb/)
         linters:
           - forbidigo
+        text: open the pool in main
+      # ADR-0007: main, the dev tools and test code start their own contexts.
+      - path: (^(cmd|tools)/|^internal/testdb/|_test\.go$)
+        linters:
+          - forbidigo
+        text: take the caller's context
+      # ADR-0007: internal/config reads the service's settings; the dev tools and test code read their own.
+      - path: (^(internal/config|tools)/|^internal/testdb/|_test\.go$)
+        linters:
+          - forbidigo
+        text: read settings through internal/config
+      # ADR-0007: main and the dev tools are programs that may print.
+      - path: ^(cmd|tools)/
+        linters:
+          - forbidigo
+        text: log with slog
 
 formatters:
   # Types and linters (ADR-0001 §2).

@@ -7,22 +7,23 @@ import (
 	"net/http"
 )
 
-// Write sends v as JSON with the given status code.
-func Write(w http.ResponseWriter, code int, v any) {
+// Write sends v as JSON with the given status code. It takes r so a failure is logged with the request's context,
+// which carries the request ID (ADR-0007).
+func Write(w http.ResponseWriter, r *http.Request, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
-		slog.Error("write response", "err", err)
+		slog.ErrorContext(r.Context(), "write response", "err", err)
 	}
 }
 
 // Error sends {"error": msg} with the given status code.
-func Error(w http.ResponseWriter, code int, msg string) {
-	Write(w, code, map[string]string{"error": msg})
+func Error(w http.ResponseWriter, r *http.Request, code int, msg string) {
+	Write(w, r, code, map[string]string{"error": msg})
 }
 
 // ServerError logs err and sends a 500. The cause goes to the log, not the response.
 func ServerError(w http.ResponseWriter, r *http.Request, err error) {
-	slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
-	Error(w, http.StatusInternalServerError, "internal error")
+	slog.ErrorContext(r.Context(), "request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+	Error(w, r, http.StatusInternalServerError, "internal error")
 }

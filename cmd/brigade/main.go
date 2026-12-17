@@ -4,11 +4,14 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -16,29 +19,40 @@ import (
 
 	"github.com/Jpendy/brigade/internal/catalog"
 	"github.com/Jpendy/brigade/internal/catalog/cataloghttp"
+	"github.com/Jpendy/brigade/internal/config"
+	"github.com/Jpendy/brigade/internal/httpmw"
 	"github.com/Jpendy/brigade/internal/orders"
 	"github.com/Jpendy/brigade/internal/orders/ordershttp"
 )
 
 func main() {
-	if err := run(); err != nil {
-		slog.Error("server stopped", "err", err)
+	logger, level := setupLogging(os.Stdout)
+	if err := run(logger, level); err != nil {
+		logger.Error("server stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-	// HOST is empty in Kubernetes, so the server listens on every interface.
-	// Local dev sets 127.0.0.1 (task run): localhost-only, so Windows Firewall doesn't prompt.
-	host := os.Getenv("HOST")
+// setupLogging makes JSON logs with the request ID the default from the first line on (ADR-0007 §3): code that logs
+// through slog's package functions, such as httpjson, gets them too. The level comes from config, which can fail, so it
+// starts at info and run sets it once config loads.
+func setupLogging(w io.Writer) (*slog.Logger, *slog.LevelVar) {
+	level := new(slog.LevelVar)
+	logger := slog.New(httpmw.NewLogHandler(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level})))
+	slog.SetDefault(logger)
+	return logger, level
+}
 
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		return errors.New("DATABASE_URL is not set")
+func run(logger *slog.Logger, level *slog.LevelVar) error {
+	cfg, err := config.Load()
+	if err != nil {
+		return fmt.Errorf("invalid config: %w", err)
+	}
+	level.Set(cfg.LogLevel)
+	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		// Not wrapped: pgx only tries to hide the password in its parse errors, and some malformed URLs leak part of it.
+		return errors.New("invalid config: DATABASE_URL is not a valid Postgres connection string")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -46,15 +60,16 @@ func run() error {
 
 	// The pool connects lazily: the service starts even if Postgres is down,
 	// and /readyz reports it until Postgres answers.
-	pool, err := pgxpool.New(ctx, dbURL)
+	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
 		return err
 	}
 	defer pool.Close()
 
 	srv := &http.Server{
-		Addr:              net.JoinHostPort(host, port),
-		Handler:           newRouter(pool),
+		Addr:              net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
+		Handler:           newHandler(logger, pool),
+		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError), // net/http's own errors, as JSON too
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -63,7 +78,7 @@ func run() error {
 
 	errCh := make(chan error, 1)
 	go func() {
-		slog.Info("listening", "addr", srv.Addr)
+		logger.InfoContext(ctx, "listening", "addr", srv.Addr)
 		errCh <- srv.ListenAndServe()
 	}()
 
@@ -84,14 +99,25 @@ func run() error {
 	return nil
 }
 
-// newRouter is the service's full HTTP surface: the health checks plus each domain's routes.
+// newHandler is the service's full HTTP surface: the health checks plus each domain's routes, behind the middleware.
 // main only wires: it builds each domain's service and passes it to its transport's Register (ADR-0003, ADR-0006).
-func newRouter(pool *pgxpool.Pool) *http.ServeMux {
+func newHandler(logger *slog.Logger, pool *pgxpool.Pool) http.Handler {
 	mux := newMux(pool)
 	cat := catalog.New(pool)
 	cataloghttp.Register(mux, cat)
 	ordershttp.Register(mux, orders.New(pool, cat))
-	return mux
+	return chain(logger, mux)
+}
+
+// chain wraps h in the middleware every route runs through, outermost first (ADR-0007):
+//   - RequestID first, so every log line after it, the access log's included, carries the request ID;
+//   - AccessLog outside Recover, so it logs the 500 a panic turns into;
+//   - Recover innermost, around the routes.
+//
+// Connect handlers (#25) are plain http.Handlers on the mux, so the chain wraps them unchanged. OpenTelemetry's
+// otelhttp (phase 1) goes outermost.
+func chain(logger *slog.Logger, h http.Handler) http.Handler {
+	return httpmw.RequestID(httpmw.AccessLog(logger, httpmw.Recover(logger, h)))
 }
 
 // newMux holds the health checks. It takes a pinger so the unit test can fake the database.

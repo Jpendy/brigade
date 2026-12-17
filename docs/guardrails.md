@@ -45,6 +45,12 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Each rule uses the first enforcement that can express it, and no quiet change can break a boundary** (§1). Review: the brigade-review guardrails lens.
 - **A deliberate export is a reviewed design decision** (§3). archtest fails until `internal/archtest/api/<d>.txt` is regenerated, and the flag marks that file; whether the export is wise is review.
 
+## ADR-0007: Middleware, config and logging
+- **Cross-cutting HTTP concerns live in middleware, not handlers** (§1). Review: a handler that sets its own request ID or recovers its own panics compiles fine.
+- **A shared helper that logs during a request takes the request or its context** (§3). Review: sloglint sees only calls where a context is already in scope.
+- **Logs go through the logger `main` sets up, with the request ID** (§3). `TestDefaultLoggerCarriesRequestID` checks `main`'s setup; a package that builds its own logger (`slog.New`) is review, since nothing bans it.
+- **The env ban's exclusion lifts only the env ban** (§4). Review: its folders (`internal/config`, `tools/`, `internal/testdb/`, test files) hold no lint fixture, so widening it to all of forbidigo fails nothing. The guardrail flag marks any change to `.golangci.yml`.
+
 ## Docs site (#23; the rules are in the brigade-review rules lens)
 Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses
 every Mermaid diagram (`task docs:diagrams`), fails if `docs/adr/timeline.md` is stale (`task lint`), and archtest

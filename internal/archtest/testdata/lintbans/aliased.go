@@ -1,4 +1,4 @@
-package pool
+package lintbans
 
 import (
 	"context"

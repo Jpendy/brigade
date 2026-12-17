@@ -13,8 +13,13 @@ Every decision and amendment, generated from each ADR's header and its `## Amend
 | [ADR-0004: How decisions are recorded](0004-decision-records.md) | 2026-12-14 | Accepted |
 | [ADR-0005: Process principles in the ADR, procedure in the skills](0005-process-principles.md) | 2026-12-15 | Accepted |
 | [ADR-0006: Language-native guardrails, and each domain's layers as packages](0006-language-native-guardrails.md) | 2026-12-16 | Accepted |
+| [ADR-0007: Cross-cutting HTTP concerns in middleware, typed config, and structured logs](0007-middleware-config-logging.md) | 2026-12-17 | Accepted |
 
 ## Timeline
+
+### 2026-12-17
+
+- **[ADR-0007](0007-middleware-config-logging.md) accepted:** Cross-cutting HTTP concerns in middleware, typed config, and structured logs
 
 ### 2026-12-16
 
