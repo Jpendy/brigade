@@ -37,7 +37,7 @@ This amends ADR-0001 §2. A change to a third-party tool's config (golangci-lint
 
 **Positive**
 - Process details can change in a skill PR without a new ADR.
-- Every PR skips a step that added friction without catching problems, and the owner still gets a plain-language explanation and a walkthrough when they want one.
+- Every PR skips a step the owner skipped in practice (#30, #40, #53), and the owner still gets a plain-language explanation and a walkthrough when they want one.
 - ADR-0001 §2 now matches practice.
 
 **Negative**
