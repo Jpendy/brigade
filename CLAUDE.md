@@ -1,8 +1,6 @@
 # Brigade
 
-A food delivery platform (DoorDash / Uber Eats style) built as a **citadel**: one core service plus a few outpost services. Two goals:
-1. Learn system design by building each concept for real, one at a time.
-2. Be a public showcase of backend and architecture skill for interviews.
+A food delivery platform (DoorDash / Uber Eats style) built as a **citadel**: one core service plus a few outpost services. Each system-design concept is built for real, one at a time, when a problem calls for it.
 
 The plan, every pattern's rating and the tooling order are in `docs/roadmap.md`. That file is the source of truth for scope and order.
 
@@ -40,4 +38,4 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 ## Working rules
 - Before opening any PR, run the brigade-review skill (`.claude/skills/brigade-review/SKILL.md`) on the branch and put its review report in the PR description. Before merge, offer the owner a design walkthrough in the chat, as the skill says.
 - Check with the owner before any install or system change.
-- Explain unfamiliar infra/AWS pieces when they come up; the owner asked for help filling gaps.
+- Explain non-obvious infra/AWS pieces when they come up.

@@ -6,7 +6,7 @@
 
 ## Context
 
-The first tables arrive with #15 (restaurants and menu items). They set patterns every later table copies: how Go talks to Postgres, how the core is split into domains, and how IDs and money are stored. Brigade is a showcase about system design, so the SQL that runs should be the SQL we wrote and can explain with `EXPLAIN`.
+The first tables arrive with #15 (restaurants and menu items). They set patterns every later table copies: how Go talks to Postgres, how the core is split into domains, and how IDs and money are stored. The SQL that runs should be the SQL we wrote, so its query plans can be read and explained with `EXPLAIN`.
 
 ## Decision
 
