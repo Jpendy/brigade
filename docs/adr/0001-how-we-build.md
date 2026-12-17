@@ -9,7 +9,7 @@
 Brigade is built by one engineer working with an AI coding agent (Claude). Two goals pull against each other:
 
 1. **Speed.** If the owner types every line, the project moves too slowly to cover the roadmap.
-2. **Understanding and reliability.** The project is a public showcase. The owner has to be able to defend the design and every decision in an interview, and the system has to stay correct as it grows.
+2. **Understanding and reliability.** A human who owns the code has to be able to explain the design and every decision behind it, and the system has to stay correct as it grows.
 
 This is the same tension most teams now face: AI writes much of the code, the business wants to ship quickly, and the product still has to be reliable. Two observations shape the decision:
 
@@ -31,14 +31,14 @@ Each piece of work follows the same flow:
 
    | Tier | Who writes it | Review depth | Typical contents |
    |---|---|---|---|
-   | **Learn** | The owner types it, or sketches an approach first and compares it with Claude's | Line by line | The first instance of each pattern, ledger and money logic |
+   | **Owner** | The owner types it, or sketches an approach first and compares it with Claude's | Line by line | The first instance of each pattern, ledger and money logic |
    | **Claude** | Claude | Decisions: the ticket, the design note, anything the review sends to the owner, the review report and the pre-merge questions | Business logic, handlers, SQL, tests, config, CI YAML, generated code, Dockerfiles, Helm |
 
 4. **Pull request description:** what changed and why, the non-obvious parts, **what Claude is unsure about**, and how it was tested. The "unsure" section shows the reviewer where to spend attention.
 5. **Review.** First a fresh AI review that did not write the code (the brigade-review skill, `.claude/skills/brigade-review/`), then the owner. Before merging, Claude asks the owner two or three pointed questions about the change. Any question the owner can't answer gets discussed before merging.
 6. **Merge.** Only the owner merges. Claude never does.
 
-**Learning-debt list.** Claude-tier pieces the owner doesn't fully understand go on a private list outside the repo, to be worked through later. This keeps skimming from quietly turning into not knowing.
+**Understanding-gap list.** Claude-tier pieces the owner can't yet explain go on a list outside the repo, to be worked through later. This keeps skimming from quietly turning into code no one can explain.
 
 **Audit.** A review sees one diff, so drift across PRs needs a whole-repo check: the brigade-audit skill (`.claude/skills/brigade-audit/`), run by fresh agents. Its `full` mode runs at the end of each roadmap phase and on demand. Its `guardrails` mode, the enforcement matrix alone, runs whenever an ADR changes and on demand. Small findings are fixed in the audit's PR; bigger ones become tickets the owner approves.
 
@@ -92,30 +92,30 @@ Mocking the database is avoided because mocked database tests tend to pass while
 
 **Positive**
 
-- Faster than the owner typing everything, while the owner still decides every design question and types every Learn-tier line.
+- Faster than the owner typing everything, while the owner still decides every design question and types every Owner-tier line.
 - Understanding is tested before each merge, not assumed.
 - One config per check means the local layers and CI never disagree.
 - The agent can't quietly weaken a guardrail to get past it.
-- The repo itself shows the review and guardrail system, which is part of the showcase.
+- The review and guardrail system lives in the repo, where anyone can read it and see it run.
 
 **Negative**
 
 - Pre-merge questions and design notes add friction to every pull request.
-- Learn-tier work is slow on purpose.
+- Owner-tier work is slow on purpose.
 - Claude-tier code isn't read line by line, so a bug that both the AI review and the pre-merge questions miss reaches `main` unread.
 - Integration tests with real containers are slower than mocked tests, and CI needs Docker.
 - Mutation testing is slow, so it may run nightly or only on changed packages rather than on every push.
 
 **Revisit**
 
-The process is expected to change as we learn. How a change is recorded is ADR-0004.
+The process is expected to change as experience shows what works. How a change is recorded is ADR-0004.
 
 ## Amendments
 
 - **2026-12-11:** Step 3 now states the PR scope rule: one ticket, one PR, one concern, small enough to read and understand every line. It was implied before (small commits, small diffs) but never stated for the PR itself.
-- **2026-12-11:** The owner no longer reviews Own-tier code line by line. Owner review is the decisions (the ticket, the design note, anything the review sends to the owner) plus the review report and the pre-merge questions; Learn tier stays line by line. Reading every line of AI-written code doesn't scale, and trust now comes from the tested review skill and the guardrails. Step 3's scope rule, the Own row, Context point 2 and the first positive consequence changed to match (#8, decided on PR #7).
+- **2026-12-11:** The owner no longer reviews the old Own tier (Claude-written code) line by line. The owner's review is the decisions (the ticket, the design note, anything the review sends to the owner) plus the review report and the pre-merge questions; the Owner tier stays line by line. Reading every line of AI-written code doesn't scale, and trust now comes from the tested review skill and the guardrails. Step 3's scope rule, the Own row, Context point 2 and the first positive consequence changed to match (#8, decided on PR #7).
 - **2026-12-11:** Architecture tests start when a second package exists, not from the first commit: with one package there is no import rule to enforce (#4).
-- **2026-12-11:** Own and Trust merge into one Claude tier. After the amendment above they got the same owner review, so two names only added a concept. Two tiers remain: Learn and Claude. The tier table, the learning-debt list and the negative consequence changed to match (#10).
+- **2026-12-11:** Own and Trust merge into one Claude tier. After the amendment above they got the same owner review, so two names only added a concept. Two tiers remain: Owner and Claude. The tier table, the understanding-gap list and the negative consequence changed to match (#10).
 - **2026-12-13:** Section 2 now says every ADR rule gets a guardrail in its cheapest generic form or a "Not enforced" entry with a reason, and every check we write ourselves gets a committed self-test (a third-party tool's config change gets a break test in its PR). A pattern only review catches isn't enforced, and custom check code proven only by a manual break test can stop firing unnoticed. The review skill gained a test lens and a guardrail lens to check both (#28).
 - **2026-12-13:** Section 1 adds the audit. Per-PR reviews miss drift that builds up across PRs, so a whole-repo audit runs at each phase boundary (`full`) and whenever an ADR changes (`guardrails`) (#29).
 - **2026-12-13:** Section 2 now says which guardrails exist and when the rest arrive, found by the first audit (#29). CODEOWNERS is replaced by a guardrail-change flag in CI, since a sole owner can't approve their own PRs (decided on PR #11, never recorded until now). Mutation testing arrives in P2 with the ledger. Signed images and git hooks are undecided. A "Not enforced" list now covers the rest of this ADR's rules.

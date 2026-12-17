@@ -6,16 +6,16 @@
 
 ## Context
 
-ADR-0001 §1 mixes decisions with step-by-step procedure, such as "Claude asks the owner two or three pointed questions" before merging. Since ADR-0004, each of those details can only change through a new ADR. #52 found that out when it tried to reshape the pre-merge questions. Many of these details are about how this one owner likes to work, not about the app or the team's architecture, so an ADR is the wrong home for them.
+ADR-0001 §1 mixes decisions with step-by-step procedure, such as "Claude asks the owner two or three pointed questions" before merging. Since ADR-0004, each of those details can only change through a new ADR. #52 found that out when it tried to reshape the pre-merge questions. Many of these details are working preferences, not decisions about the app or its architecture, so an ADR is the wrong home for them.
 
-The pre-merge questions themselves didn't earn their place. They arrived seconds after Claude wrote the code and quizzed the owner on implementation details, often about a tool the owner hadn't used, and the owner skipped them on PRs #30, #40 and #53. The learning-debt list tracks understanding in the same way, and it lives outside the repo, where nothing checks it.
+The pre-merge questions themselves didn't earn their place. They arrived seconds after Claude wrote the code and asked about implementation details rather than design, and the owner skipped them on PRs #30, #40 and #53. The understanding-gap list tracks understanding in the same way, and it lives outside the repo, where nothing checks it.
 
 ADR-0001 §2 also disagrees with practice. It says a third-party tool's config change gets a break test shown in the PR, not a committed test. #43 committed one anyway (`TestForbidigoFlagsPoolFixture`), because it was cheap and keeps the config honest in CI.
 
 ## Decision
 
 ### 1. ADR-0001 §1 becomes these principles
-This replaces ADR-0001 §1 (steps 1 to 6, the learning-debt list and the audit paragraph). The tier table stays, except that the Claude tier's review no longer includes pre-merge questions.
+This replaces ADR-0001 §1 (steps 1 to 6, the understanding-gap list and the audit paragraph). The tier table stays, except that the Claude tier's review no longer includes pre-merge questions.
 
 - **Every piece of work starts as a ticket** with a goal, acceptance criteria, what's out of scope and a tier. The owner approves it.
 - **Non-trivial tickets get a design note** that the owner and Claude agree before any code is written.
@@ -26,8 +26,8 @@ This replaces ADR-0001 §1 (steps 1 to 6, the learning-debt list and the audit p
 
 **Procedure lives in the skill that runs it.** The PR description's sections, the review's passes, its report layout and what the owner is asked before merging are in `.claude/skills/brigade-review/`. The audit's modes and how each one runs are in `.claude/skills/brigade-audit/`. A skill can change in any PR without a new ADR, as long as it still meets the principles above.
 
-### 2. No pre-merge questions and no learning-debt list
-- The pre-merge questions are dropped. So are ADR-0001's consequence "Understanding is tested before each merge" and the learning-debt list.
+### 2. No pre-merge questions and no understanding-gap list
+- The pre-merge questions are dropped. So are ADR-0001's consequence "Understanding is tested before each merge" and the understanding-gap list.
 - Instead, the review report explains the tricky parts in plain language, and before merging Claude offers the owner a design walkthrough or conversation about the PR. The owner decides how far to go into each change. The details are in the brigade-review skill.
 
 ### 3. Third-party tool configs may carry a committed self-test
@@ -37,7 +37,7 @@ This amends ADR-0001 §2. A change to a third-party tool's config (golangci-lint
 
 **Positive**
 - Process details can change in a skill PR without a new ADR.
-- Every PR skips a quiz that taught nothing, and the owner still gets a plain-language explanation and a walkthrough when they want one.
+- Every PR skips a step that added friction without catching problems, and the owner still gets a plain-language explanation and a walkthrough when they want one.
 - ADR-0001 §2 now matches practice.
 
 **Negative**

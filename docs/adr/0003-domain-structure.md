@@ -8,7 +8,7 @@
 
 ADR-0002 splits the core into domains by capability and fixes the boundary *between* them: each owns a schema and a generated db package, and others call its Go functions. It says nothing about the inside of a domain. The second domain, `orders` (#19), showed the gap: catalog does everything in one HTTP handler, and the first cut of orders had a service layer that took the HTTP request type, so the layers weren't really separate. Without a written rule, each new domain copies whichever style it finds first.
 
-The core will be called from more than HTTP: Kafka consumers (phase 3), gRPC (phase 4) and a GraphQL BFF (phase 5). Business rules must not depend on the transport that triggered them. This is also the shape a large Go codebase is expected to have, and the shape interviewers look for.
+The core will be called from more than HTTP: Kafka consumers (phase 3), gRPC (phase 4) and a GraphQL BFF (phase 5). Business rules must not depend on the transport that triggered them. This is also the shape large Go codebases converge on, so it stays familiar as the code grows.
 
 ## Decision
 
