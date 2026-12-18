@@ -69,3 +69,4 @@ The compiler enforces the boundaries the layout gives it. archtest pins the layo
     - **The transport at top-level `internal/http/<d>`.** Rejected: once the layout is pinned it is no better enforced, and keeping a domain in one folder is easier to follow.
     - **depguard for the per-domain layer rules.** Rejected: its `deny` matches a literal path prefix only (tested in a scratch module, #57), so it would need a rule per domain.
 - **2026-12-18:** §2's "scaffold (#59)": no scaffold was built, and #59 was closed. The steps to add a domain are a checklist, [Adding a domain](../guides/adding-a-domain.md) (#75).
+- **2026-12-18:** §1 and §3: the exported-API pins (`internal/archtest/api/*.txt`) are marked by the api-change flag, not guardrail-change: a pin edit is a design change made under the rules, not a change to them. This changes no rule: a pin edit is still flagged for review, now with its diff shown (#61).

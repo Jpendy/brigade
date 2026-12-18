@@ -10,12 +10,12 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Every ADR rule has a check or an entry here, and every check we write has a self-test** (§2). Review: the brigade-review guardrail and test lenses, and the brigade-audit `guardrails` matrix. #41 adds a CI check for the first half.
 - **Skipping tests with `go test -skip` or `-run` in the Taskfile or CI** (§2). Review: the guardrail flag marks any change to those files. archtest checks only `Skip` calls in test files. One `-skip` is deliberate: the Claude hook's `test:arch` leaves out archtest's self-tests (`*Fixture*`) unless archtest itself was edited, and CI runs them.
 - **Dependency and secret scanning** (§2). Not built yet, #26.
-- **The guardrail-change flag's trigger, label and comment calls have no committed self-test** (§2). Its matcher does (`.github/guardrail-flag/match_test.sh`), but the workflow runs only from `main`'s copy (`pull_request_target`), so no fixture PR can exercise the rest in CI. To be break-tested by hand with throwaway PRs after merge (result posted on #36). Review: the brigade-review guardrails lens.
+- **The guardrail-change and api-change flags' trigger and wiring have no committed self-test** (§2). Their scripts do: the matcher, the api-change comment text, and the label and comment calls against a stub `gh` (`.github/guardrail-flag/match_test.sh`, `api_diff_test.sh`, `flag_test.sh`). But the workflow runs only from `main`'s copy (`pull_request_target`), so no fixture PR can exercise the workflow itself in CI. To be break-tested by hand with throwaway PRs after merge (guardrail-change result posted on #36, api-change on #61). Review: the brigade-review guardrails lens.
 - **The production layer: SLOs, alerts, canary deploys, feature flags and rollback** (§2). Not built yet, arrives with the deploy phase (`docs/roadmap.md`).
 - **Mutation testing** (§2). Not built yet, arrives in P2 with the ledger (`docs/roadmap.md`).
 - **Signed images** (§2). Not built yet, no phase yet.
 - **Test each behavior at the lowest level that can catch it** (§3). Review: the tests lens; no reasonable automated check.
-- **One config per check, run at every layer** (§2). Review. Met today because the main CI job and the Claude hook only call `task`, and the flag job runs `.github/guardrail-flag/match.sh`, whose self-test `task test` runs; the flag marks any PR that changes a CI workflow.
+- **One config per check, run at every layer** (§2). Review. Met today because the main CI job and the Claude hook only call `task`, and the flag job runs the scripts in `.github/guardrail-flag/`, whose self-tests `task test` runs (the flag job uses the runner's jq; the self-tests use the jq pinned in `mise.toml`); the flag marks any PR that changes a CI workflow.
 
 ## ADR-0002: Data access
 - **No cross-schema SQL** (§2): sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes it visible in review. A check arrives with the first outpost (phase 4), when a domain may move to its own database.
@@ -43,7 +43,7 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 
 ## ADR-0006: Language-native guardrails
 - **Each rule uses the first enforcement that can express it, and no quiet change can break a boundary** (§1). Review: the brigade-review guardrails lens.
-- **A deliberate export is a reviewed design decision** (§3). archtest fails until `internal/archtest/api/<d>.txt` is regenerated, and the flag marks that file; whether the export is wise is review.
+- **A deliberate export is a reviewed design decision** (§3). archtest fails until `internal/archtest/api/<d>.txt` is regenerated, and the api-change flag labels the PR and comments the exported lines added and removed (#61); whether the export is wise is review.
 
 ## ADR-0007: Middleware, config and logging
 - **Cross-cutting HTTP concerns live in middleware, not handlers** (§1). Review: a handler that sets its own request ID or recovers its own panics compiles fine.

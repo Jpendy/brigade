@@ -18,7 +18,8 @@ const apiDir = "api"
 
 // TestExportedAPIPinned checks that each domain's exported API matches api/<domain>.txt (ADR-0006 §3).
 // An exported name can be called by any package, so capitalizing one is a design change. The file makes
-// that change show up in the diff, and the guardrail flag marks it, since it lives in internal/archtest/.
+// that change show up in the diff, and the api-change flag labels the PR and comments the exported lines
+// added and removed (#61).
 // After a deliberate API change, regenerate the files with:
 //
 //	UPDATE_API=1 go test ./internal/archtest -run TestExportedAPIPinned

@@ -20,5 +20,6 @@ last column says what fails if the step is missed. `<d>` below is the domain's n
 | 9 | **Wiring.** In `cmd/brigade/main.go`'s `newHandler`: build the service with `<d>.New`, then call `<d>http.Register` | [ADR-0003](../adr/0003-domain-structure.md) §5 | Nothing: the domain builds and its tests pass, but the core doesn't serve its routes |
 | 10 | **Docs.** `docs/architecture/<d>.md` and its entry under Architecture in `mkdocs.yml`'s nav; a row in the components page's Domains table; in its diagram, a copy of `catalog`'s lines (the subgraph, edges, click links and `class` line), plus the schema in the Postgres node's label; and the schema's row on the [Postgres](../architecture/postgres.md) page | The docs drift check (#23) | archtest (`TestDocsMatchDomains`) and the strict docs build (`task docs:build`, CI), which check only the page, the nav, the table row and a click link to the page; the rest of the diagram and the Postgres page's row are review |
 
-Run `task lint` and `task test` before opening the PR. A domain added this way changes guardrail files (the API pin,
-`sqlc.yaml`, `mkdocs.yml`), so the guardrail-change flag marks the PR for review.
+Run `task lint` and `task test` before opening the PR. A domain added this way changes guardrail files
+(`sqlc.yaml`, `mkdocs.yml`), so the guardrail-change flag marks the PR for review, and adds an API pin, so the
+api-change flag labels it and comments the exported lines added and removed.
