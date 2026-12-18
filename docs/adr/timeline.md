@@ -18,6 +18,10 @@ Every decision and amendment, generated from each ADR's header and its `## Amend
 
 ## Timeline
 
+### 2026-12-18
+
+- **[ADR-0006](0006-language-native-guardrails.md) amended:** §2's "scaffold (#59)": no scaffold was built, and #59 was closed. The steps to add a domain are a checklist, [Adding a domain](../guides/adding-a-domain.md) (#75).
+
 ### 2026-12-17
 
 - **[ADR-0007](0007-middleware-config-logging.md) accepted:** Cross-cutting HTTP concerns in middleware, typed config, and structured logs

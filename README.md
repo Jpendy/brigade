@@ -15,6 +15,7 @@ flows, and every decision with the options it considered.
 | Architecture decisions | [`docs/adr/`](docs/adr/), with a generated [timeline](docs/adr/timeline.md) |
 | Architecture pages and diagrams | [`docs/architecture/`](docs/architecture/) |
 | Enforced rules and the ones only review checks | [`docs/guardrails.md`](docs/guardrails.md) |
+| How-tos, such as adding a domain | [`docs/guides/`](docs/guides/) |
 | Plan and the order things arrive in | [`docs/roadmap.md`](docs/roadmap.md) |
 | Database migrations | `migrations/` |
 

@@ -54,6 +54,8 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 ## ADR-0008: The API contract
 - **Money is `int64` cents, which proto's JSON format writes as a string** (§2, amending ADR-0002 §4). Review: no check reads the JSON format.
 - **IDs are `string` UUIDs, money is `int64` with a `_cents` suffix, times are `Timestamp`, and read-only methods are marked `NO_SIDE_EFFECTS`** (§2). Review: buf lint has no rule for field types or options.
+- **Each transport's `Register` caps the request body with `connect.WithReadMaxBytes`** (§2). Review: nothing checks the option; each handler test checks that its own domain rejects an over-cap body.
+- **The handler tests run every case over JSON and gRPC** (§5). Review: nothing checks which protocols a test uses.
 - **Each transport maps the service's errors in one `connectError` that ends in `connecterr.Internal`; shape errors are `INVALID_ARGUMENT` where they are checked** (§4). Review. The tests check that a database failure reaches the client as a bare "internal error".
 - **Only a domain's transport imports its generated package** (§3). archtest checks services and other domains' transports. Shared packages and `cmd/` are review: tests in `cmd/brigade` import the generated clients as callers, which is allowed.
 - **The compiler catches a proto method with no handler** (§5) only while the handler doesn't embed the generated `Unimplemented…Handler`, which would answer `UNIMPLEMENTED` at runtime instead. Review: nothing bans the embed yet.

@@ -68,3 +68,4 @@ The compiler enforces the boundaries the layout gives it. archtest pins the layo
     - **A type-aware archtest check** (`golang.org/x/tools/go/packages`) on the one-package layout. Rejected: it would work, but it is custom tooling and a new dependency for a boundary the compiler enforces for free.
     - **The transport at top-level `internal/http/<d>`.** Rejected: once the layout is pinned it is no better enforced, and keeping a domain in one folder is easier to follow.
     - **depguard for the per-domain layer rules.** Rejected: its `deny` matches a literal path prefix only (tested in a scratch module, #57), so it would need a rule per domain.
+- **2026-12-18:** §2's "scaffold (#59)": no scaffold was built, and #59 was closed. The steps to add a domain are a checklist, [Adding a domain](../guides/adding-a-domain.md) (#75).
