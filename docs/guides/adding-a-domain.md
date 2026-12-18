@@ -9,7 +9,7 @@ last column says what fails if the step is missed. `<d>` below is the domain's n
 
 | # | Step | Rule | If you miss it |
 |---|---|---|---|
-| 1 | **Migration.** A new file in `migrations/` that creates the schema `<d>` and its tables, starting with the lock and statement timeouts, then `atlas migrate hash` | [ADR-0002](../adr/0002-data-access.md) §2, §5 | `task lint` (Atlas checksums and replay, squawk); archtest (`TestMigrationsSetTimeouts`) for the timeouts |
+| 1 | **Migration.** A new file in `migrations/` that creates the schema `<d>` and its tables, starting with the lock and statement timeouts, then `atlas migrate hash` | [ADR-0002](../adr/0002-data-access.md) §2, §5 | `task lint` (Atlas checksums and replay, squawk); archtest (`TestMigrationsSetTimeouts`) for the timeouts; `TestSchemaConventions` in `task test` for `id` and `*_cents` columns ([ADR-0002](../adr/0002-data-access.md) §3, §4) |
 | 2 | **Queries.** `internal/<d>/queries.sql`, plus a block for it in `sqlc.yaml` that writes `internal/<d>/internal/<d>db` | [ADR-0002](../adr/0002-data-access.md) §1, [ADR-0006](../adr/0006-language-native-guardrails.md) §2 | The service can't import `<d>db`, so it doesn't compile |
 | 3 | **Contract.** `proto/brigade/<d>/v1/<d>.proto` with the domain's service | [ADR-0008](../adr/0008-api-contract.md) | `buf lint` in `task lint` |
 | 4 | **Generate.** `task generate` runs sqlc and buf; commit what they write. The service and transport import this code, so generate before writing them | [ADR-0002](../adr/0002-data-access.md) §1, [ADR-0008](../adr/0008-api-contract.md) | `sqlc diff` and the stale-code check in `task lint` |

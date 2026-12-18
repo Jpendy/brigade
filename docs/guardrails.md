@@ -19,7 +19,6 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 
 ## ADR-0002: Data access
 - **No cross-schema SQL** (§2): sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes it visible in review. A check arrives with the first outpost (phase 4), when a domain may move to its own database.
-- **IDs are UUIDv7 in a `uuid` column** (§3) and **money is `bigint` cents with a `CHECK`** (§4). Review, until a schema-convention check against the migrated database lands (#32).
 - **One currency, USD, and `subtotal_cents` is a snapshot taken at placement** (amendment 2026-12-13). Review.
 - **The sqlc workarounds: no `sqlc.embed` on the nullable side of a join, and one query per case** (§1). Review: no reasonable automated check.
 - **Go IDs are `uuid.UUID` outside generated code** (§3). Review. (§4's JSON line is amended by ADR-0008 §2, below.)

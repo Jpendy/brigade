@@ -40,6 +40,9 @@ paths=(
   cmd/brigade/chain_test.go
   cmd/brigade/integration_test.go
   cmd/brigade/testdata/
+  # ADR-0002's schema-convention check (#32), which needs the migrated database, and its fixture.
+  internal/testdb/schema_test.go
+  internal/testdb/testdata/
 )
 
 while IFS= read -r file || [ -n "$file" ]; do

@@ -34,6 +34,9 @@ tools/adrtimeline/main.go
 cmd/brigade/chain_test.go
 cmd/brigade/integration_test.go
 cmd/brigade/testdata/lintbans/allowed.go
+internal/testdb/schema_test.go
+internal/testdb/testdata/schema_breaks.sql
+internal/testdb/testdb.go
 .golangci.yml.bak
 sub/mise.toml
 internal/archtestx/a.go
@@ -73,7 +76,9 @@ mkdocs.yml
 tools/adrtimeline/main.go
 cmd/brigade/chain_test.go
 cmd/brigade/integration_test.go
-cmd/brigade/testdata/lintbans/allowed.go'
+cmd/brigade/testdata/lintbans/allowed.go
+internal/testdb/schema_test.go
+internal/testdb/testdata/schema_breaks.sql'
 
 want_api='internal/archtest/api/orders.txt
 internal/archtest/api/catalog.txt'
