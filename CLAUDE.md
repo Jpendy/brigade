@@ -24,6 +24,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **ADR-0006, language-native guardrails:** the compiler and Go visibility before custom checks; each domain's layers as packages (service, `internal/<d>db`, `<d>http`), with archtest pinning the layout, imports and exported API.
 - **ADR-0007, middleware, config and logging:** cross-cutting HTTP concerns in middleware applied once in `main`, typed config in `internal/config`, structured `slog` logs with the request's context.
 - **ADR-0008, API contract:** the core's API is protobuf in `proto/`, served by Connect handlers (gRPC and JSON), with buf lint, breaking and stale-code checks.
+- **ADR-0009, supply chain:** govulncheck in `task lint`, Renovate update PRs (grouped, with a cooldown), the security repo settings, and the lighter review for weekly dependency PRs.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the outposts, and a TypeScript BFF.

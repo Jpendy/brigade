@@ -218,9 +218,11 @@ func TestLintFlagsFixture(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		// ADR-0002 §1: only main opens the pool, through a plain, an aliased and a dot import; pgx, not database/sql.
+		// ADR-0002 §1: only main opens the pool, through a plain, an aliased and a dot import; pgx, not database/sql or
+		// pgx's adapter for it.
 		"use of `pgxpool.New` forbidden", "use of `pp.NewWithConfig` forbidden", "use of `New` forbidden",
 		"import 'database/sql' is not allowed from list 'pgx-only'",
+		"import 'github.com/jackc/pgx/v5/stdlib' is not allowed from list 'pgx-only'",
 		// ADR-0007: no fresh contexts, no environment reads outside internal/config, slog only, with the context.
 		"use of `context.Background` forbidden", "use of `context.TODO` forbidden",
 		"use of `os.Getenv` forbidden", "use of `os.LookupEnv` forbidden", "use of `os.Environ` forbidden",

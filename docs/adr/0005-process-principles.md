@@ -1,6 +1,6 @@
 # ADR-0005: Process principles in the ADR, procedure in the skills
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-0009
 - **Date:** 2026-12-15
 - **Deciders:** Jake (owner), with Claude
 

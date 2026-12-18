@@ -36,7 +36,18 @@ cmd/brigade/integration_test.go
 cmd/brigade/testdata/lintbans/allowed.go
 internal/testdb/schema_test.go
 internal/testdb/testdata/schema_breaks.sql
+renovate.json
+renovate.json5
+.github/renovate.json
+.github/renovate.json5
+.gitlab/renovate.json
+.gitlab/renovate.json5
+.renovaterc
+.renovaterc.json
+.renovaterc.json5
 internal/testdb/testdb.go
+.github/renovate.yml
+sub/renovate.json
 .golangci.yml.bak
 sub/mise.toml
 internal/archtestx/a.go
@@ -78,7 +89,16 @@ cmd/brigade/chain_test.go
 cmd/brigade/integration_test.go
 cmd/brigade/testdata/lintbans/allowed.go
 internal/testdb/schema_test.go
-internal/testdb/testdata/schema_breaks.sql'
+internal/testdb/testdata/schema_breaks.sql
+renovate.json
+renovate.json5
+.github/renovate.json
+.github/renovate.json5
+.gitlab/renovate.json
+.gitlab/renovate.json5
+.renovaterc
+.renovaterc.json
+.renovaterc.json5'
 
 want_api='internal/archtest/api/orders.txt
 internal/archtest/api/catalog.txt'
