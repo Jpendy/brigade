@@ -7,28 +7,34 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// TestSchemaConventions checks the migrated database against ADR-0002's ID (§3) and money (§4)
-// conventions, which squawk and archtest can't see in the SQL text. It reads every table outside
-// the system schemas, so a new domain's schema is checked with no list to update. It needs Docker,
-// so the after-edit hook doesn't run it; task test and CI do.
+// TestSchemaConventions checks the migrated database against ADR-0002's schema (§2), ID (§3) and
+// money (§4) conventions, which squawk and archtest can't see in the SQL text. It reads every table
+// outside the system schemas, so a new domain's schema is checked with no list to update. It needs
+// Docker, so the after-edit hook doesn't run it; task test and CI do.
 func TestSchemaConventions(t *testing.T) {
 	pool := Start(t)
+	internal := filepath.Join(RepoRoot(t), "internal")
 
 	t.Run("Migrations", func(t *testing.T) {
 		problems, checked := schemaProblems(t, pool)
-		for _, p := range problems {
+		owners, schemas := ownerProblems(t, pool, internal)
+		for _, p := range append(owners, problems...) {
 			t.Error(p)
 		}
-		// Before the fixture loads, every column comes from the migrations: none means the query skips them.
+		// Before the fixture loads, everything comes from the migrations: none means a query skips them.
 		if checked == 0 {
 			t.Error("checked no id or *_cents column in the migrated schemas")
 		}
+		if schemas == 0 {
+			t.Error("checked no schema holding a table in the migrated database")
+		}
 	})
 
-	// The self-test: the same query must flag each break in the fixture schema, and nothing else.
+	// The self-test: each query must flag each break the fixture loads, and nothing else.
 	t.Run("FlagFixture", func(t *testing.T) {
 		sql, err := os.ReadFile(filepath.Join("testdata", "schema_breaks.sql"))
 		if err != nil {
@@ -50,7 +56,46 @@ func TestSchemaConventions(t *testing.T) {
 		if got, _ := schemaProblems(t, pool); !slices.Equal(got, want) {
 			t.Errorf("schemaProblems:\ngot  %q\nwant %q", got, want)
 		}
+		wantOwners := []string{
+			"schema fixture holds tables but internal/fixture/queries.sql doesn't exist: each schema is named for the domain that owns it (ADR-0002 §2)",
+			"schema public holds tables but internal/public/queries.sql doesn't exist: each schema is named for the domain that owns it (ADR-0002 §2)",
+			"schema testdb holds tables but internal/testdb/queries.sql doesn't exist: each schema is named for the domain that owns it (ADR-0002 §2)",
+		}
+		if got, _ := ownerProblems(t, pool, internal); !slices.Equal(got, wantOwners) {
+			t.Errorf("ownerProblems:\ngot  %q\nwant %q", got, wantOwners)
+		}
 	})
+}
+
+// tableSchemas lists every schema outside the system ones that holds a regular or partitioned table.
+// atlas_schema_revisions is Atlas's own record of the applied migrations.
+const tableSchemas = `
+SELECT DISTINCT n.nspname
+FROM pg_class c
+JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE c.relkind IN ('r', 'p')
+  AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'atlas_schema_revisions') AND n.nspname NOT LIKE 'pg\_%'
+ORDER BY 1`
+
+// ownerProblems names each schema holding a table that no domain owns (ADR-0002 §2): a domain is a
+// folder under internal/ with its own queries.sql, and its schema has its name. A domain with no
+// schema is not a break: a domain may have no tables yet. It also counts the schemas it checked.
+func ownerProblems(t *testing.T, pool *pgxpool.Pool, internal string) (problems []string, checked int) {
+	t.Helper()
+	rows, err := pool.Query(t.Context(), tableSchemas)
+	if err != nil {
+		t.Fatalf("query schemas: %v", err)
+	}
+	schemas, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range schemas {
+		if _, err := os.Stat(filepath.Join(internal, s, "queries.sql")); err != nil {
+			problems = append(problems, fmt.Sprintf("schema %s holds tables but internal/%s/queries.sql doesn't exist: each schema is named for the domain that owns it (ADR-0002 §2)", s, s))
+		}
+	}
+	return problems, len(schemas)
 }
 
 // conventionColumns lists every id and *_cents column of a regular or partitioned table outside
