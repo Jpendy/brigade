@@ -108,3 +108,5 @@ formatters:
   enable:
     - gofmt
     - goimports
+
+# Throwaway: break test for the guardrail flag (#61), do not merge
