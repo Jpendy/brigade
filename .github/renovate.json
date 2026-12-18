@@ -1,0 +1,66 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Dependency update PRs (ADR-0009). A guardrail file: the guardrail-change flag marks any PR that changes it.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "postUpdateOptions": ["gomodTidy"],
+  "vulnerabilityAlerts": {
+    "description": "A fix for a Dependabot alert opens at once, outside the weekly schedule and the cooldown (ADR-0009 §1).",
+    "enabled": true,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
+  },
+  "packageRules": [
+    {
+      "description": "One weekly PR for every minor and patch update. Majors keep a PR each (config:recommended).",
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "groupName": "minor and patch updates"
+    },
+    {
+      "description": "Code generators and their runtimes move together and need `task generate`, so this group always gets the full review (ADR-0009).",
+      "matchDepNames": [
+        "sqlc",
+        "google.golang.org/protobuf",
+        "go:google.golang.org/protobuf/cmd/protoc-gen-go",
+        "connectrpc.com/connect",
+        "go:connectrpc.com/connect/cmd/protoc-gen-connect-go"
+      ],
+      "groupName": "code generators"
+    },
+    {
+      "description": "Go itself: no schedule and no cooldown, so a Go security release, which turns govulncheck red on the standard library, is fixed the same day.",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["go"],
+      "groupName": "Go",
+      "schedule": ["at any time"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "go.mod's go line is the minimum Go the module needs, not the build version: raised by hand on a minor Go release.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["golang"],
+      "enabled": false
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "Versions marked with a `# renovate:` comment on the line above (PG_VERSION, mise-action's mise version).",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/", "/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s*\\n\\s*[A-Za-z_]+: \"?(?<currentValue>[^\"\\s]+)\"?"
+      ],
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "description": "Docker images pinned by tag and digest in Taskfile.yml vars (the docs builders).",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Taskfile\\.yml$/"],
+      "matchStrings": [
+        "_IMAGE: (?<depName>[a-z0-9./-]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ]
+}

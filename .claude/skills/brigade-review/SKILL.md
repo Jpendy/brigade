@@ -15,6 +15,14 @@ The files in this folder:
 
 The review never commits. "The change" is the working tree against the point where the branch left its base, committed or not: `git diff --merge-base <base>`, plus the untracked files from `git ls-files --others --exclude-standard`. The base is `main`. Only the skill's own break tests use another branch as the base, so the diff holds just the test change.
 
+## Dependency PRs from Renovate (ADR-0009 §3)
+
+- **The weekly "minor and patch updates" PR, the "Go" PR and Renovate's security-fix PRs** skip this review. The owner merges them when CI is green and the release notes have been read.
+- **A major update, the "code generators" group, or an update that needs code changes** gets a ticket and this review:
+  - Check out Renovate's branch and make the changes there (for the code generators, `task generate`). Once someone else pushes to the branch, Renovate stops rebasing it.
+  - Run the review with base `main`.
+  - Renovate rewrites the PR description, so the report goes in a PR comment.
+
 ## Before the review
 
 1. Know the ticket number, from the session or the branch name. If neither gives it, ask the owner.

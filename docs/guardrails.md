@@ -3,13 +3,12 @@
 The ADR rules with no check yet: why, and the ticket that will add one. What belongs here, and when entries change, is ADR-0004 §2.
 
 ## Layers (ADR-0001 §2)
-Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package plus the architecture tests, squawk on the migration, or buf lint and the stale-code check on a `.proto` file, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`). Git hooks: undecided.
+Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package plus the architecture tests, squawk on the migration, or buf lint and the stale-code check on a `.proto` file, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`. Secret scanning and push protection, ADR-0009 §4; read with `gh api repos/Jpendy/brigade --jq .security_and_analysis`. Dependabot alerts, ADR-0009 §1; `gh api repos/Jpendy/brigade/vulnerability-alerts` answers 204 when on, 404 when off). Git hooks: undecided.
 
 ## ADR-0001: How we build
 - **The tier table: who writes each tier and how deeply the owner reviews it** (§1, kept by ADR-0005 §1). Review and the owner: no reasonable automated check.
 - **Every ADR rule has a check or an entry here, and every check we write has a self-test** (§2). Review: the brigade-review guardrail and test lenses, and the brigade-audit `guardrails` matrix. #41 adds a CI check for the first half.
 - **Skipping tests with `go test -skip` or `-run` in the Taskfile or CI** (§2). Review: the guardrail flag marks any change to those files. archtest checks only `Skip` calls in test files. One `-skip` is deliberate: the Claude hook's `test:arch` leaves out archtest's self-tests (`*Fixture*`) unless archtest itself was edited, and CI runs them.
-- **Dependency and secret scanning** (§2). Not built yet, #26.
 - **The guardrail-change and api-change flags' trigger and wiring have no committed self-test** (§2). Their scripts do: the matcher, the api-change comment text, and the label and comment calls against a stub `gh` (`.github/guardrail-flag/match_test.sh`, `api_diff_test.sh`, `flag_test.sh`). But the workflow runs only from `main`'s copy (`pull_request_target`), so no fixture PR can exercise the workflow itself in CI. To be break-tested by hand with throwaway PRs after merge (guardrail-change result posted on #36, api-change on #61). Review: the brigade-review guardrails lens.
 - **The production layer: SLOs, alerts, canary deploys, feature flags and rollback** (§2). Not built yet, arrives with the deploy phase (`docs/roadmap.md`).
 - **Mutation testing** (§2). Not built yet, arrives in P2 with the ledger (`docs/roadmap.md`).
@@ -59,6 +58,12 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Only a domain's transport imports its generated package** (§3). archtest checks services and other domains' transports. Shared packages and `cmd/` are review: tests in `cmd/brigade` import the generated clients as callers, which is allowed.
 - **The compiler catches a proto method with no handler** (§5) only while the handler doesn't embed the generated `Unimplemented…Handler`, which would answer `UNIMPLEMENTED` at runtime instead. Review: nothing bans the embed yet.
 - **`buf breaking` compares against main's tip** (§5). Its skip path (main has no `proto/`) ran in #25's PR; the comparison itself first runs in the next PR that touches `proto/`, and gets a break test by hand there (a renamed field must fail it). The stale-code check was break-tested by hand in #25 (an edited `.proto` comment failed it).
+
+## ADR-0009: Supply chain
+- **The repo settings: secret scanning, push protection, Dependabot alerts and SHA pinning** (§1, §4). Settings, not files, so no PR shows a change to them; read them with the commands in Layers above. Review: the brigade-audit `guardrails` matrix.
+- **Only the weekly minor and patch PR, the Go PR and security-fix PRs skip the ticket and brigade-review; majors, the code-generator group and updates that need code changes get both** (§3). Review and the owner: no reasonable automated check.
+- **govulncheck fails on a known vulnerability in code we call** (§1). Third-party tool, no committed self-test (§5): break-tested on #26, where it failed on two real vulnerabilities on `main` before the fix.
+- **Renovate's config does what §2 says: the groups, the cooldown, Go with no schedule, `go.mod`'s `go` line left alone, and digest pins kept.** `task lint` checks only that it parses (`jq empty`); Renovate checks the rest on each run and reports errors in an issue. Once #26 merges, its Dependency Dashboard is checked by hand against the expected list, with the result posted on #26. Nothing tests the grouping or that alert fixes skip the schedule. Review: the guardrail flag marks any change to the config.
 
 ## Docs site (#23; the rules are in the brigade-review rules lens)
 Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses

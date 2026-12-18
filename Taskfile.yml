@@ -3,12 +3,13 @@ version: "3"
 
 vars:
   # One Postgres version for local dev, the migration checks and the integration tests.
+  # renovate: datasource=docker depName=postgres
   PG_VERSION: "18.7"
   POSTGRES_TAG: "{{.PG_VERSION}}-alpine"
   # Local dev database from compose.yaml. Override with DATABASE_URL in the environment.
   DATABASE_URL: '{{.DATABASE_URL | default "postgres://brigade:brigade@localhost:5432/brigade?sslmode=disable"}}'
 
-  # The docs site's builder (#23): the official image, pinned by digest so a moved tag can't change it. Bump on purpose.
+  # The docs site's builder (#23): the official image, pinned by digest so a moved tag can't change it. Renovate updates it (ADR-0009).
   # Material for MkDocs reaches end of life on 2027-05-05; the move to Zensical is #62, so its warning is off.
   MKDOCS_IMAGE: squidfunk/mkdocs-material:9.8.2@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
   # Parses the docs' Mermaid diagrams, which strict mode can't (the browser draws them). This image bundles Mermaid 12;
@@ -21,9 +22,11 @@ env:
 
 tasks:
   lint:
-    desc: Lint Go code, migrations and the API contract (the breaking check fetches main from origin, so it needs the network)
+    desc: Lint Go code, dependencies, migrations and the API contract (needs the network for the vulnerability database and main)
     cmds:
       - task: lint:go
+      - task: lint:vuln
+      - jq empty .github/renovate.json # Renovate's config parses (ADR-0009); Renovate itself checks the rest
       - sqlc diff # fails if the generated code doesn't match the SQL (ADR-0002 §1); fix with `task generate`
       - go run ./tools/adrtimeline -check # fails if docs/adr/timeline.md is stale (#23); fix with `task docs:timeline`
       - task: lint:migrations
@@ -64,6 +67,12 @@ tasks:
           exit 0
         fi
         buf breaking --against ".git#ref=$(git rev-parse FETCH_HEAD),subdir=proto"
+
+  # Known vulnerabilities in code we call (ADR-0009 §1).
+  lint:vuln:
+    desc: Fail on a known vulnerability in code we call (govulncheck; fetches the Go vulnerability database)
+    cmds:
+      - govulncheck ./...
 
   lint:migrations:
     desc: Check the migration files' checksums, replay them on a throwaway Postgres, and lint them

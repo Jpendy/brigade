@@ -43,6 +43,17 @@ paths=(
   # ADR-0002's schema-convention check (#32), which needs the migrated database, and its fixture.
   internal/testdb/schema_test.go
   internal/testdb/testdata/
+  # Renovate's config (ADR-0009): its cooldown, grouping and digest pinning are supply-chain controls. Every file
+  # name Renovate reads, since it takes the first it finds.
+  renovate.json
+  renovate.json5
+  .github/renovate.json
+  .github/renovate.json5
+  .gitlab/renovate.json
+  .gitlab/renovate.json5
+  .renovaterc
+  .renovaterc.json
+  .renovaterc.json5
 )
 
 while IFS= read -r file || [ -n "$file" ]; do
