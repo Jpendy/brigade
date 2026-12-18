@@ -22,4 +22,6 @@ The core service's one database. Each domain owns a schema with its name, and on
 ## Migrations
 
 Versioned SQL files in `migrations/`, applied with Atlas. CI replays every file on a fresh Postgres, checks their
-checksums and lints them with squawk, which catches changes that would lock a busy table.
+checksums and lints them with squawk, which catches changes that would lock a busy table. An integration test then
+reads the migrated schema and fails on any `id` or `*_cents` column that breaks the ID and money rules above
+([ADR-0002](../adr/0002-data-access.md) §3, §4).
