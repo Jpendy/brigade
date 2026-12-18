@@ -21,6 +21,7 @@ Every decision and amendment, generated from each ADR's header and its `## Amend
 ### 2026-12-18
 
 - **[ADR-0006](0006-language-native-guardrails.md) amended:** §2's "scaffold (#59)": no scaffold was built, and #59 was closed. The steps to add a domain are a checklist, [Adding a domain](../guides/adding-a-domain.md) (#75).
+- **[ADR-0006](0006-language-native-guardrails.md) amended:** §1 and §3: the exported-API pins (`internal/archtest/api/*.txt`) are marked by the api-change flag, not guardrail-change: a pin edit is a design change made under the rules, not a change to them. This changes no rule: a pin edit is still flagged for review, now with its diff shown (#61).
 
 ### 2026-12-17
 

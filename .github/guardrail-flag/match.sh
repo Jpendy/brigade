@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # The guardrail-change flag's matcher (ADR-0001 §2), run by .github/workflows/guardrail-flag.yml.
 # Reads changed file paths on stdin, one per line, and prints the ones that are guardrail files.
+# With `api`, prints instead the ones that are exported-API pins (ADR-0006 §3), for the api-change flag (#61).
+# Pins sit under internal/archtest/ but are only API-flagged: a pin change is a design change made under the
+# rules, not a change to them.
 # Its self-test is match_test.sh, run by `task test`.
 set -euo pipefail
+
+mode=${1:-guardrail}
+case "$mode" in guardrail | api) ;; *) echo "match.sh: unknown mode $mode" >&2; exit 2 ;; esac
 
 # The one list of guardrail paths. A trailing / matches everything under it.
 # mise.toml comes with the other config files mise merges into it (mise.local.toml overrides it).
@@ -37,6 +43,12 @@ paths=(
 )
 
 while IFS= read -r file || [ -n "$file" ]; do
+  # [[ == ]] globs, so * here also matches a /: no subfolder of api/ is expected.
+  if [[ "$file" == internal/archtest/api/*.txt ]]; then
+    [ "$mode" = api ] && printf '%s\n' "$file"
+    continue
+  fi
+  [ "$mode" = api ] && continue
   for path in "${paths[@]}"; do
     if [[ "$file" == "$path" || ( "$path" == */ && "$file" == "$path"* ) ]]; then
       printf '%s\n' "$file"

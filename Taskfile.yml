@@ -120,7 +120,9 @@ tasks:
       CGO_ENABLED: "1" # the race detector needs cgo, so a C compiler (gcc; MinGW-w64 on Windows) must be on PATH
     cmds:
       - go test -race ./...
-      - bash .github/guardrail-flag/match_test.sh # the guardrail-change flag's self-test (ADR-0001 §2)
+      - bash .github/guardrail-flag/match_test.sh # the guardrail-change and api-change flags' matcher self-test (ADR-0001 §2, #61)
+      - bash .github/guardrail-flag/api_diff_test.sh # the api-change flag's comment text self-test (#61)
+      - bash .github/guardrail-flag/flag_test.sh # the flags' comment escaping self-test (#61)
       # docs:diagrams' self-test (#23): it must fail on a broken diagram. Also fails if its grep stops finding files.
       - |
         if task docs:diagrams DIR=internal/archtest/testdata/mermaid-bad >/dev/null 2>&1; then
