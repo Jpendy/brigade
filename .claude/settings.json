@@ -30,6 +30,18 @@
             "if": "Write(migrations/*.sql)",
             "command": "cd \"$CLAUDE_PROJECT_DIR\" && mise exec -- go build -o bin/claudehook.exe ./tools/claudehook && mise exec -- ./bin/claudehook.exe || exit 2",
             "timeout": 120
+          },
+          {
+            "type": "command",
+            "if": "Edit(proto/**/*.proto)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && mise exec -- go build -o bin/claudehook.exe ./tools/claudehook && mise exec -- ./bin/claudehook.exe || exit 2",
+            "timeout": 120
+          },
+          {
+            "type": "command",
+            "if": "Write(proto/**/*.proto)",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && mise exec -- go build -o bin/claudehook.exe ./tools/claudehook && mise exec -- ./bin/claudehook.exe || exit 2",
+            "timeout": 120
           }
         ]
       }

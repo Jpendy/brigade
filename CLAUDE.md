@@ -23,12 +23,14 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **ADR-0005, process principles:** replaces ADR-0001 §1 with principles; the procedure lives in the brigade-review and brigade-audit skills.
 - **ADR-0006, language-native guardrails:** the compiler and Go visibility before custom checks; each domain's layers as packages (service, `internal/<d>db`, `<d>http`), with archtest pinning the layout, imports and exported API.
 - **ADR-0007, middleware, config and logging:** cross-cutting HTTP concerns in middleware applied once in `main`, typed config in `internal/config`, structured `slog` logs with the request's context.
+- **ADR-0008, API contract:** the core's API is protobuf in `proto/`, served by Connect handlers (gRPC and JSON), with buf lint, breaking and stale-code checks.
 
 ## Proposed, not yet confirmed
-- **Languages:** Go for the outposts, and a TypeScript GraphQL BFF.
+- **Languages:** Go for the outposts, and a TypeScript BFF.
 - **Shape:** the core holds orders, menus and the marketplace ledger. Go outposts for dispatch (geo matching) and location intake.
 
 ## Open
+- **BFF API style:** GraphQL, tRPC or REST. The core's contract is protobuf whichever the BFF uses (ADR-0008).
 - Review the Core/Stretch/Skip ratings as each phase comes up.
 
 ## Sessions and where facts live

@@ -1,0 +1,71 @@
+// The orders API (ADR-0008): placing an order and reading it back.
+syntax = "proto3";
+
+package brigade.orders.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// OrderService places and reads orders.
+service OrderService {
+  // PlaceOrder prices the items from the catalog and saves the order in one transaction.
+  // INVALID_ARGUMENT if the request's shape is wrong, NOT_FOUND if no restaurant has the ID, and
+  // FAILED_PRECONDITION with an UnavailableItems detail if the restaurant can't sell some items.
+  rpc PlaceOrder(PlaceOrderRequest) returns (PlaceOrderResponse);
+  // GetOrder returns an order with its lines. NOT_FOUND if no order has the ID.
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message PlaceOrderRequest {
+  // A UUID. Comes from the client until auth (#22) takes it from the token.
+  string customer_id = 1;
+  // A UUID.
+  string restaurant_id = 2;
+  // 1 to 50 lines.
+  repeated PlaceOrderItem items = 3;
+}
+
+message PlaceOrderItem {
+  // A UUID.
+  string menu_item_id = 1;
+  // 1 to 99.
+  int64 quantity = 2;
+}
+
+message PlaceOrderResponse {
+  Order order = 1;
+}
+
+message GetOrderRequest {
+  // A UUID.
+  string order_id = 1;
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
+
+message Order {
+  // A UUID.
+  string id = 1;
+  string customer_id = 2;
+  string restaurant_id = 3;
+  // Money is int64 cents (ADR-0002).
+  int64 subtotal_cents = 4;
+  google.protobuf.Timestamp created_at = 5;
+  repeated OrderLine items = 6;
+}
+
+// OrderLine is an item as ordered: name and price are a snapshot taken when the order was placed.
+message OrderLine {
+  string menu_item_id = 1;
+  string name = 2;
+  int64 unit_price_cents = 3;
+  int64 quantity = 4;
+}
+
+// UnavailableItems is the error detail on PlaceOrder's FAILED_PRECONDITION: the menu items the restaurant can't sell.
+message UnavailableItems {
+  repeated string menu_item_ids = 1;
+}

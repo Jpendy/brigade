@@ -59,12 +59,17 @@ func TestImportProblemsFlagsFixtures(t *testing.T) {
 		"service.go:4 imports encoding/json;", "service.go:5 imports encoding/json/v2", "service.go:6 imports net/http;",
 		"service.go:7 imports net/http/httptest", "service.go:9 imports github.com/Jpendy/brigade/internal/httpjson",
 		"service.go:10 imports github.com/Jpendy/brigade/internal/testdb; it opens a database",
+		"service.go:11 imports github.com/Jpendy/brigade/internal/gen/brigade/badimports/v1; the service never sees proto",
+		"service.go:12 imports connectrpc.com/connect; the service never sees proto",
+		"service.go:13 imports google.golang.org/protobuf/types/known/timestamppb; the service never sees proto",
+		"service.go:14 imports github.com/Jpendy/brigade/internal/connecterr; the service never sees proto",
 		"badimportshttp/handler.go:6 imports github.com/jackc/pgx/v5",
 		"badimportshttp/handler.go:8 imports github.com/Jpendy/brigade/pkg/dbx; from this module",
 		"badimportshttp/handler.go:10 dot-imports",
 		"badimportshttp/handler.go:11 imports github.com/Jpendy/brigade/internal/badimports/internal/badimportsdb",
 		"badimportshttp/handler.go:12 imports github.com/Jpendy/brigade/internal/layered/internal/layereddb",
 		"badimportshttp/handler.go:13 imports github.com/Jpendy/brigade/internal/testdb; it opens a database",
+		"badimportshttp/handler.go:15 imports github.com/Jpendy/brigade/internal/gen/brigade/layered/v1; a transport imports only its own",
 	})
 }
 

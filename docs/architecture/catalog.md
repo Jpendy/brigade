@@ -3,12 +3,15 @@
 What customers can browse and buy: restaurants and their menus. It owns the `catalog` schema in
 [Postgres](postgres.md). Code: `internal/catalog/`.
 
-## HTTP API (`cataloghttp`)
+## API
 
-| Route | Returns |
+`brigade.catalog.v1.CatalogService`, served by `cataloghttp`. Defined in `proto/brigade/catalog/v1/catalog.proto` and served over gRPC and JSON
+([ADR-0008](../adr/0008-api-contract.md)). Both methods only read, so Connect clients may call them with GET.
+
+| Method | Returns |
 |---|---|
-| `GET /restaurants` | Every restaurant |
-| `GET /restaurants/{id}/menu` | The restaurant and the items it sells now; 404 if there's no such restaurant |
+| `ListRestaurants` | Every restaurant |
+| `GetMenu` | The restaurant and the items it sells now; `NOT_FOUND` if there's no such restaurant |
 
 ## Service API (`catalog.Service`)
 

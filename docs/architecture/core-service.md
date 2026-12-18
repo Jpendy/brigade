@@ -1,6 +1,7 @@
 # Core service
 
-The Go binary built from `cmd/brigade`. It serves one HTTP API and owns one Postgres database. Its insides are on
+The Go binary built from `cmd/brigade`. It serves one API, defined in `proto/` and spoken as gRPC or JSON
+([ADR-0008](../adr/0008-api-contract.md)), and owns one Postgres database. Its insides are on
 the [components](components.md) page.
 
 ## What it does
@@ -12,6 +13,8 @@ the [components](components.md) page.
        response and put on every log line written for the request.
     2. **Access log:** one line per request with the method, route, status, duration and request ID.
     3. **Recovery:** a panic becomes a 500, and its stack is logged.
+- **HTTP/1.1 and h2c.** HTTP/2 without TLS is for gRPC; HTTP/1.1 keeps curl and the probes working. The gateway in
+  front will serve TLS.
 - **Structured logs:** JSON on stdout, one object per line, with `request_id` on every line written for a request.
 - **Health checks.** `GET /livez` says the process is up and checks nothing else, so a database outage doesn't restart
   every copy. `GET /readyz` pings Postgres, so a copy that can't reach it leaves the load balancer until it can.
@@ -34,3 +37,9 @@ each bad setting. No other code reads the environment ([ADR-0007](../adr/0007-mi
 ## Run it
 
 `task run` starts Postgres, applies migrations and runs the service. `task seed` loads demo restaurants and menus.
+Then call a method with JSON over HTTP:
+
+```sh
+curl -s -X POST http://127.0.0.1:8080/brigade.catalog.v1.CatalogService/ListRestaurants \
+  -H 'Content-Type: application/json' -d '{}'
+```

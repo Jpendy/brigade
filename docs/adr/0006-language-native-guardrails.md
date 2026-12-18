@@ -1,6 +1,6 @@
 # ADR-0006: Language-native guardrails, and each domain's layers as packages
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-0008
 - **Date:** 2026-12-16
 - **Deciders:** Jake (owner), with Claude
 

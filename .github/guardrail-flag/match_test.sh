@@ -6,6 +6,8 @@ set -euo pipefail
 input='.golangci.yml
 .squawk.toml
 sqlc.yaml
+buf.yaml
+buf.gen.yaml
 Taskfile.yml
 mise.toml
 .mise.toml
@@ -32,6 +34,7 @@ internal/archtestx/a.go
 tools/adrtimelinex/a.go
 .claudex
 docs/guardrails.md
+proto/brigade/orders/v1/orders.proto
 cmd/brigade/main.go
 cmd/brigade/health_test.go
 '
@@ -39,6 +42,8 @@ cmd/brigade/health_test.go
 want='.golangci.yml
 .squawk.toml
 sqlc.yaml
+buf.yaml
+buf.gen.yaml
 Taskfile.yml
 mise.toml
 .mise.toml

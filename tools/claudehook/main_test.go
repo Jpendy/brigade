@@ -22,6 +22,8 @@ func TestCommand(t *testing.T) {
 		{"go file lints its package and runs archtest", filepath.Join(root, "internal", "catalog", "service.go"), []string{"task", "hook:go", "PKGS=./internal/catalog"}},
 		{"go test file lints its package and runs archtest", filepath.Join(root, "cmd", "brigade", "main_test.go"), []string{"task", "hook:go", "PKGS=./cmd/brigade"}},
 		{"migration runs squawk through the task", filepath.Join(root, "migrations", "20261212154831_catalog.sql"), []string{"task", "lint:squawk", "FILES=migrations/20261212154831_catalog.sql"}},
+		{"proto file runs the offline proto checks", filepath.Join(root, "proto", "brigade", "orders", "v1", "orders.proto"), []string{"task", "hook:proto"}},
+		{"proto file outside proto/ has no check", filepath.Join(root, "docs", "x.proto"), nil},
 		{"query file is not a migration", filepath.Join(root, "internal", "catalog", "queries.sql"), nil},
 		{"markdown has no check", filepath.Join(root, "docs", "roadmap.md"), nil},
 		{"file outside the repo is skipped", filepath.Join(string(filepath.Separator), "elsewhere", "x.go"), nil},

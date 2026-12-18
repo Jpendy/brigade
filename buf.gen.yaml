@@ -1,0 +1,16 @@
+# Generates Go code from proto/ into internal/gen (ADR-0008). Run with `task generate`.
+# Local plugins pinned in mise.toml, not buf's hosted plugins: no network call and the same versions everywhere.
+version: v2
+managed:
+  enabled: true # buf sets go_package from the prefix, so the .proto files carry no Go-specific options
+  override:
+    - file_option: go_package_prefix
+      value: github.com/Jpendy/brigade/internal/gen
+plugins:
+  - local: protoc-gen-go
+    out: internal/gen
+    opt: paths=source_relative
+  - local: protoc-gen-connect-go
+    out: internal/gen
+    opt: paths=source_relative
+clean: true # removes generated files whose .proto is gone

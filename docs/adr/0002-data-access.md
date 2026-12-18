@@ -1,6 +1,6 @@
 # ADR-0002: Data access, domain boundaries and data conventions
 
-- **Status:** Accepted. Amended by ADR-0004, ADR-0006
+- **Status:** Accepted. Amended by ADR-0004, ADR-0006, ADR-0008
 - **Date:** 2026-12-12
 - **Deciders:** Jake (owner), with Claude
 

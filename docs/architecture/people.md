@@ -5,7 +5,7 @@ The three kinds of user. Brigade is a marketplace: it serves all three, and mone
 ## Customer
 
 Browses restaurants and their menus, and places orders. Today the customer is the only user with endpoints: see
-[Catalog](catalog.md#http-api-cataloghttp) and [Orders](orders.md#http-api-ordershttp). Until auth lands, a request
+[Catalog](catalog.md#api) and [Orders](orders.md#api). Until auth lands, a request
 names its customer ID itself.
 
 ## Restaurant

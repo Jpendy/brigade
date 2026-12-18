@@ -3,7 +3,7 @@
 The ADR rules with no check yet: why, and the ticket that will add one. What belongs here, and when entries change, is ADR-0004 §2.
 
 ## Layers (ADR-0001 §2)
-Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package plus the architecture tests, or squawk on the migration, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`). Git hooks: undecided.
+Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package plus the architecture tests, squawk on the migration, or buf lint and the stale-code check on a `.proto` file, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`). Git hooks: undecided.
 
 ## ADR-0001: How we build
 - **The tier table: who writes each tier and how deeply the owner reviews it** (§1, kept by ADR-0005 §1). Review and the owner: no reasonable automated check.
@@ -22,12 +22,12 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **IDs are UUIDv7 in a `uuid` column** (§3) and **money is `bigint` cents with a `CHECK`** (§4). Review, until a schema-convention check against the migrated database lands (#32).
 - **One currency, USD, and `subtotal_cents` is a snapshot taken at placement** (amendment 2026-12-13). Review.
 - **The sqlc workarounds: no `sqlc.embed` on the nullable side of a join, and one query per case** (§1). Review: no reasonable automated check.
-- **`price_cents` is an integer in JSON** (§4) and **Go IDs are `uuid.UUID` outside generated code** (§3). Review.
+- **Go IDs are `uuid.UUID` outside generated code** (§3). Review. (§4's JSON line is amended by ADR-0008 §2, below.)
 
 ## ADR-0003: Domain structure
 - **Caller-defined interfaces** (§4). Review.
 - **Plain conversions when fields match** (§2), **each kind of rule in its one home** (§3), and **no business rules in the transport** (§1, kept by ADR-0006 §2). Review: no reasonable automated check. Transactions and SQL in the transport are checked: it can't import pgx, a db package, `testdb` or this module's packages outside `internal/` (ADR-0006 §3).
-- **The transport has its own JSON types and never encodes the service's types directly** (§2). Review: only a type-aware check could see it, and ADR-0006 §2 rejects one. Struct tags on service types are checked, and so are direct HTTP and JSON imports in the service. An indirect one (another domain's transport, a third-party HTTP or JSON library) is review (ADR-0006 §1).
+- **The transport has its own types (the generated proto messages, ADR-0008 §3) and never encodes the service's types directly** (§2). Review: only a type-aware check could see it, and ADR-0006 §2 rejects one. Struct tags on service types are checked, and so are direct HTTP and JSON imports in the service. An indirect one (another domain's transport, a third-party HTTP or JSON library) is review (ADR-0006 §1).
 - **`Register` takes nothing beyond the service** (§5). Review. The transport can't take a database handle: the same import rule (ADR-0006 §3).
 
 ## ADR-0004: How decisions are recorded
@@ -50,6 +50,14 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **A shared helper that logs during a request takes the request or its context** (§3). Review: sloglint sees only calls where a context is already in scope.
 - **Logs go through the logger `main` sets up, with the request ID** (§3). `TestDefaultLoggerCarriesRequestID` checks `main`'s setup; a package that builds its own logger (`slog.New`) is review, since nothing bans it.
 - **The env ban's exclusion lifts only the env ban** (§4). Review: its folders (`internal/config`, `tools/`, `internal/testdb/`, test files) hold no lint fixture, so widening it to all of forbidigo fails nothing. The guardrail flag marks any change to `.golangci.yml`.
+
+## ADR-0008: The API contract
+- **Money is `int64` cents, which proto's JSON format writes as a string** (§2, amending ADR-0002 §4). Review: no check reads the JSON format.
+- **IDs are `string` UUIDs, money is `int64` with a `_cents` suffix, times are `Timestamp`, and read-only methods are marked `NO_SIDE_EFFECTS`** (§2). Review: buf lint has no rule for field types or options.
+- **Each transport maps the service's errors in one `connectError` that ends in `connecterr.Internal`; shape errors are `INVALID_ARGUMENT` where they are checked** (§4). Review. The tests check that a database failure reaches the client as a bare "internal error".
+- **Only a domain's transport imports its generated package** (§3). archtest checks services and other domains' transports. Shared packages and `cmd/` are review: tests in `cmd/brigade` import the generated clients as callers, which is allowed.
+- **The compiler catches a proto method with no handler** (§5) only while the handler doesn't embed the generated `Unimplemented…Handler`, which would answer `UNIMPLEMENTED` at runtime instead. Review: nothing bans the embed yet.
+- **`buf breaking` compares against main's tip** (§5). Its skip path (main has no `proto/`) ran in #25's PR; the comparison itself first runs in the next PR that touches `proto/`, and gets a break test by hand there (a renamed field must fail it). The stale-code check was break-tested by hand in #25 (an edited `.proto` comment failed it).
 
 ## Docs site (#23; the rules are in the brigade-review rules lens)
 Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses

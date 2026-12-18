@@ -69,6 +69,7 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	srv := &http.Server{
 		Addr:              net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
 		Handler:           newHandler(logger, pool),
+		Protocols:         serverProtocols(),
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError), // net/http's own errors, as JSON too
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -109,12 +110,21 @@ func newHandler(logger *slog.Logger, pool *pgxpool.Pool) http.Handler {
 	return chain(logger, mux)
 }
 
+// serverProtocols is HTTP/1.1, for curl and the health probes, plus HTTP/2 without TLS (h2c), which gRPC needs
+// (ADR-0008). The service doesn't serve TLS itself; the gateway in front of it will (roadmap tooling order).
+func serverProtocols() *http.Protocols {
+	p := new(http.Protocols)
+	p.SetHTTP1(true)
+	p.SetUnencryptedHTTP2(true)
+	return p
+}
+
 // chain wraps h in the middleware every route runs through, outermost first (ADR-0007):
 //   - RequestID first, so every log line after it, the access log's included, carries the request ID;
 //   - AccessLog outside Recover, so it logs the 500 a panic turns into;
 //   - Recover innermost, around the routes.
 //
-// Connect handlers (#25) are plain http.Handlers on the mux, so the chain wraps them unchanged. OpenTelemetry's
+// Connect handlers are plain http.Handlers on the mux, so the chain wraps them unchanged (ADR-0008). OpenTelemetry's
 // otelhttp (phase 1) goes outermost.
 func chain(logger *slog.Logger, h http.Handler) http.Handler {
 	return httpmw.RequestID(httpmw.AccessLog(logger, httpmw.Recover(logger, h)))

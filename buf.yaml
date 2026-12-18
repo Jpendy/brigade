@@ -1,0 +1,10 @@
+# The API contract's module and checks (ADR-0008 §5).
+version: v2
+modules:
+  - path: proto
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE # the strictest set: also catches changes that break generated code, not only the wire format
