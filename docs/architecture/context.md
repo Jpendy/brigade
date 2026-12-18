@@ -9,7 +9,7 @@ flowchart TB
     courier(["Courier<br/><small>Delivers orders (later)</small>"])
     brigade["Brigade<br/><small>Food delivery platform</small>"]
 
-    customer -- "Browses menus, places orders<br/>(JSON over HTTPS)" --> brigade
+    customer -- "Browses menus, places orders<br/>(gRPC or JSON over HTTPS)" --> brigade
     restaurant -. "Later" .-> brigade
     courier -. "Later" .-> brigade
 

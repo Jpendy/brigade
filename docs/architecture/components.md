@@ -27,8 +27,8 @@ flowchart TB
 
     db[("Postgres<br/><small>catalog and orders schemas</small>")]
 
-    customer -- "HTTP" --> cathttp
-    customer -- "HTTP" --> ordhttp
+    customer -- "gRPC or JSON" --> cathttp
+    customer -- "gRPC or JSON" --> ordhttp
     main -. "builds and registers" .-> cathttp
     main -. "builds and registers" .-> ordhttp
     cathttp --> catsvc --> catdb
@@ -68,14 +68,16 @@ Every domain `<d>` has the same shape. Where a given rule belongs is in [ADR-000
 
 | Layer | Package | Holds | Can't |
 |---|---|---|---|
-| Transport | `internal/<d>/<d>http` | Decoding, shape checks, status codes and JSON, `Register` | Reach the database: it sees only the service's exported API |
-| Service | `internal/<d>` | Business rules, transactions, domain types and errors | Import HTTP or JSON packages |
+| Transport | `internal/<d>/<d>http` | The Connect handler: shape checks, converting proto messages, error codes, `Register` | Reach the database: it sees only the service's exported API |
+| Service | `internal/<d>` | Business rules, transactions, domain types and errors | Import HTTP or JSON packages, or the generated proto code |
 | Repository | `internal/<d>/internal/<d>db` | sqlc's generated queries, nothing hand-written | Be imported from outside its domain (Go's `internal/` rule) |
 
 **Between domains,** one service calls another's exported methods, never its tables: orders prices a line by calling
 `catalog.Service.AvailableItems`. Each domain's exported API is pinned in `internal/archtest/api/<d>.txt`, so a newly
 exported name shows up in review.
 
-**Shared packages** sit beside the domains: `httpjson` writes JSON responses and errors for every transport;
+**Shared packages** sit beside the domains: `gen` holds the Go generated from `proto/`, and each domain's transport
+imports only its own; `connecterr` turns an unexpected error into a bare "internal error" for every transport
+([ADR-0008](../adr/0008-api-contract.md)); `httpjson` writes the health checks' JSON;
 `httpmw` holds the middleware chain `main` wraps around every route, and the log handler that adds the request ID;
 `config` reads the service's settings once at startup ([ADR-0007](../adr/0007-middleware-config-logging.md)).

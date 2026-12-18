@@ -3,16 +3,20 @@
 The orders customers place and the lines in them. It owns the `orders` schema in [Postgres](postgres.md). Code:
 `internal/orders/`.
 
-## HTTP API (`ordershttp`)
+## API
 
-| Route | Returns |
+`brigade.orders.v1.OrderService`, served by `ordershttp`. Defined in `proto/brigade/orders/v1/orders.proto` and served over gRPC and JSON
+([ADR-0008](../adr/0008-api-contract.md)).
+
+| Method | Returns |
 |---|---|
-| `POST /orders` | 201 and the placed order, priced from the menu |
-| `GET /orders/{id}` | The order with its lines; 404 if there's none |
+| `PlaceOrder` | The placed order, priced from the menu |
+| `GetOrder` | The order with its lines; `NOT_FOUND` if there's none |
 
-`POST /orders` checks the request's shape at the trust boundary: a customer, a restaurant, 1 to 50 lines, quantities
-1 to 99, a body under 64 KiB. Failing that is a 400. A missing restaurant is a 404, and items the restaurant can't
-sell are a 422 that lists their IDs.
+`PlaceOrder` checks the request's shape at the trust boundary: a customer, a restaurant, 1 to 50 lines, quantities
+1 to 99, a body under 64 KiB. Failing that is `INVALID_ARGUMENT` (a body over the cap is `RESOURCE_EXHAUSTED`). A
+missing restaurant is `NOT_FOUND`, and items the restaurant can't sell are `FAILED_PRECONDITION`, with an
+`UnavailableItems` error detail that lists their IDs.
 
 ## Service API (`orders.Service`)
 

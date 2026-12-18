@@ -1,0 +1,49 @@
+// The catalog's API (ADR-0008): what customers can browse and buy.
+syntax = "proto3";
+
+package brigade.catalog.v1;
+
+// CatalogService serves restaurants and their menus. Both methods only read, so Connect clients may call them with
+// HTTP GET, which caches can store.
+service CatalogService {
+  // ListRestaurants returns every restaurant.
+  rpc ListRestaurants(ListRestaurantsRequest) returns (ListRestaurantsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+  // GetMenu returns a restaurant and the items it sells now. NOT_FOUND if no restaurant has the ID.
+  rpc GetMenu(GetMenuRequest) returns (GetMenuResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// ListRestaurantsRequest is empty for now. Cursor pagination (R10) adds page_size and page_token here.
+message ListRestaurantsRequest {}
+
+message ListRestaurantsResponse {
+  repeated Restaurant restaurants = 1;
+}
+
+message GetMenuRequest {
+  // A UUID.
+  string restaurant_id = 1;
+}
+
+message GetMenuResponse {
+  Restaurant restaurant = 1;
+  repeated MenuItem items = 2;
+}
+
+message Restaurant {
+  // A UUID.
+  string id = 1;
+  string name = 2;
+}
+
+message MenuItem {
+  // A UUID.
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  // Money is int64 cents (ADR-0002).
+  int64 price_cents = 4;
+}

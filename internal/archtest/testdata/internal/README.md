@@ -11,7 +11,7 @@ Fixture domains for the archtest self-tests (`detectors_test.go`). Each folder b
 - `unnamed`: a service package with no `Service` type and no `New`.
 - `handwritten`: a sqlc package with hand-written files under sqlc's header, caught by their names (`pricing.go`, and `extra.sql.go`, which has no `extra.sql`), and a `models.go` with no header.
 - `leakyrows`: db and pgx types where other packages can reach them: an exported field, an embedded `Queries`, an alias, exported results (one from pgx's root package), a callback parameter and a package-level var. Its unexported `raw` type has an exported field, which the API listing must include. The unexported fields, an unexported signature and `New`'s pool parameter are allowed.
-- `badimports`: a service that imports `net/http`, `net/http/httptest`, `encoding/json`, `encoding/json/v2`, `httpjson` and `testdb`, and a transport that imports pgx, a module package outside `internal/` (`pkg/dbx`), its own db package, another domain's db package and `testdb`, and dot-imports the service.
+- `badimports`: a service that imports `net/http`, `net/http/httptest`, `encoding/json`, `encoding/json/v2`, `httpjson`, `testdb`, its own generated proto package, connect-go, protobuf and `connecterr`, and a transport that imports pgx, a module package outside `internal/` (`pkg/dbx`), its own db package, another domain's db package, `testdb` and another domain's generated proto package, and dot-imports the service. Its import of its own generated package is allowed.
 
 Each fixture's sqlc stubs carry sqlc's header, as generated files do.
 

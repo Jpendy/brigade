@@ -78,6 +78,8 @@ func command(root, file string) []string {
 		return []string{"task", "hook:go", "PKGS=./" + path.Dir(rel)}
 	case path.Dir(rel) == "migrations" && path.Ext(rel) == ".sql":
 		return []string{"task", "lint:squawk", "FILES=" + rel}
+	case strings.HasPrefix(rel, "proto/") && path.Ext(rel) == ".proto":
+		return []string{"task", "hook:proto"}
 	}
 	return nil
 }

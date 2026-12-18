@@ -71,5 +71,6 @@ nav:
       - adr/0005-process-principles.md
       - adr/0006-language-native-guardrails.md
       - adr/0007-middleware-config-logging.md
+      - adr/0008-api-contract.md
   - Guardrails: guardrails.md
   - Roadmap: roadmap.md

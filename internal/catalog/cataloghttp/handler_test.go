@@ -2,13 +2,19 @@ package cataloghttp_test
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 
 	"github.com/Jpendy/brigade/internal/catalog"
 	"github.com/Jpendy/brigade/internal/catalog/cataloghttp"
+	catalogv1 "github.com/Jpendy/brigade/internal/gen/brigade/catalog/v1"
+	"github.com/Jpendy/brigade/internal/gen/brigade/catalog/v1/catalogv1connect"
 	"github.com/Jpendy/brigade/internal/testdb"
 )
 
@@ -30,96 +36,142 @@ func TestCatalogAPI(t *testing.T) {
 
 	mux := http.NewServeMux()
 	cataloghttp.Register(mux, catalog.New(pool))
-	get := func(t *testing.T, path string) (int, map[string]json.RawMessage) {
-		t.Helper()
-		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
-		if ct := rec.Header().Get("Content-Type"); ct != "application/json" {
-			t.Errorf("Content-Type = %q, want application/json", ct)
+	// gRPC needs HTTP/2; the test server offers it over TLS, and srv.Client() trusts the test certificate.
+	srv := httptest.NewUnstartedServer(mux)
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	t.Cleanup(srv.Close)
+
+	// The two ways callers reach the API (ADR-0008): JSON over HTTP, as curl uses it, and gRPC, as the BFF and the
+	// outposts will. Every case runs over both.
+	protocols := map[string]connect.ClientOption{
+		"json": connect.WithProtoJSON(),
+		"grpc": connect.WithGRPC(),
+	}
+	for name, opt := range protocols {
+		client := catalogv1connect.NewCatalogServiceClient(srv.Client(), srv.URL, opt)
+		menu := func(t *testing.T, id string) (*catalogv1.GetMenuResponse, error) {
+			t.Helper()
+			res, err := client.GetMenu(t.Context(), connect.NewRequest(&catalogv1.GetMenuRequest{RestaurantId: id}))
+			if err != nil {
+				return nil, err
+			}
+			return res.Msg, nil
 		}
-		var body map[string]json.RawMessage
-		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
-			t.Fatalf("decode %s: %v (body %q)", path, err, rec.Body)
-		}
-		return rec.Code, body
+
+		t.Run(name, func(t *testing.T) {
+			t.Run("lists restaurants sorted by name", func(t *testing.T) {
+				res, err := client.ListRestaurants(t.Context(), connect.NewRequest(&catalogv1.ListRestaurantsRequest{}))
+				if err != nil {
+					t.Fatal(err)
+				}
+				want := []string{"Brigade Burger", "Empty Kitchen", "Expo Tacos", "Mise Noodle Bar"}
+				got := res.Msg.GetRestaurants()
+				if len(got) != len(want) {
+					t.Fatalf("got %d restaurants, want %d", len(got), len(want))
+				}
+				for i := range want {
+					if got[i].GetName() != want[i] {
+						t.Errorf("restaurant %d = %q, want %q", i, got[i].GetName(), want[i])
+					}
+				}
+			})
+
+			t.Run("menu shows available items only, sorted, with prices in cents", func(t *testing.T) {
+				m, err := menu(t, burgerID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if r := m.GetRestaurant(); r.GetId() != burgerID || r.GetName() != "Brigade Burger" {
+					t.Errorf("restaurant = %v", r)
+				}
+				// Truffle Burger is unavailable, so it's hidden. Every field is compared: the handler copies them by hand.
+				want := []*catalogv1.MenuItem{
+					{Id: "01938a10-0000-7000-8000-000000000101", Name: "Classic Burger", Description: "Beef patty, cheddar, pickles", PriceCents: 1150},
+					{Id: "01938a10-0000-7000-8000-000000000102", Name: "Fries", Description: "Hand-cut, sea salt", PriceCents: 450},
+				}
+				items := m.GetItems()
+				if len(items) != len(want) {
+					t.Fatalf("items = %v, want %v", items, want)
+				}
+				for i := range want {
+					if !proto.Equal(items[i], want[i]) {
+						t.Errorf("item %d = %v, want %v", i, items[i], want[i])
+					}
+				}
+			})
+
+			t.Run("menu of another restaurant doesn't leak items", func(t *testing.T) {
+				m, err := menu(t, noodleID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if items := m.GetItems(); len(items) != 2 || items[0].GetName() != "Gyoza" {
+					t.Errorf("items = %v", items)
+				}
+			})
+
+			t.Run("empty menu has the restaurant and no items", func(t *testing.T) {
+				m, err := menu(t, emptyID)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if m.GetRestaurant().GetName() != "Empty Kitchen" || len(m.GetItems()) != 0 {
+					t.Errorf("menu = %v", m)
+				}
+			})
+
+			t.Run("unknown restaurant is NotFound", func(t *testing.T) {
+				_, err := menu(t, "01938a10-0000-7000-8000-00000000dead")
+				wantCode(t, err, connect.CodeNotFound)
+			})
+
+			t.Run("malformed id is InvalidArgument", func(t *testing.T) {
+				_, err := menu(t, "not-a-uuid")
+				wantCode(t, err, connect.CodeInvalidArgument)
+			})
+		})
 	}
 
-	t.Run("lists restaurants sorted by name", func(t *testing.T) {
-		code, body := get(t, "/restaurants")
-		if code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", code)
+	t.Run("body over the size cap is refused", func(t *testing.T) {
+		// A valid request padded with JSON whitespace past the 4 KiB cap: only the body limit can reject it.
+		body := `{"restaurant_id":"` + burgerID + `"` + strings.Repeat(" ", 4<<10) + `}`
+		res, err := srv.Client().Post(srv.URL+catalogv1connect.CatalogServiceGetMenuProcedure, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
 		}
-		var got []struct{ Name string }
-		mustDecode(t, body["restaurants"], &got)
-		want := []string{"Brigade Burger", "Empty Kitchen", "Expo Tacos", "Mise Noodle Bar"}
-		if len(got) != len(want) {
-			t.Fatalf("got %d restaurants, want %d", len(got), len(want))
+		_ = res.Body.Close()
+		// Connect sends RESOURCE_EXHAUSTED as HTTP 429.
+		if res.StatusCode != http.StatusTooManyRequests {
+			t.Errorf("status = %d, want 429", res.StatusCode)
 		}
-		for i := range want {
-			if got[i].Name != want[i] {
-				t.Errorf("restaurant %d = %q, want %q", i, got[i].Name, want[i])
+	})
+
+	t.Run("a database failure is Internal and hides the cause", func(t *testing.T) {
+		// A missing table makes the queries fail inside Postgres, as a broken database would. The error's text names
+		// the table, so it must not reach the client. This runs last: no other subtest is using the table.
+		if _, err := pool.Exec(context.Background(), `ALTER TABLE catalog.restaurants RENAME TO restaurants_gone`); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			_, _ = pool.Exec(context.Background(), `ALTER TABLE catalog.restaurants_gone RENAME TO restaurants`)
+		})
+		client := catalogv1connect.NewCatalogServiceClient(srv.Client(), srv.URL)
+		_, listErr := client.ListRestaurants(t.Context(), connect.NewRequest(&catalogv1.ListRestaurantsRequest{}))
+		_, menuErr := client.GetMenu(t.Context(), connect.NewRequest(&catalogv1.GetMenuRequest{RestaurantId: burgerID}))
+		for _, err := range []error{listErr, menuErr} {
+			var ce *connect.Error
+			if !errors.As(err, &ce) || ce.Code() != connect.CodeInternal || ce.Message() != "internal error" {
+				t.Errorf("err = %v, want Internal with the bare message", err)
 			}
-		}
-	})
-
-	t.Run("menu shows available items only, sorted, with prices in cents", func(t *testing.T) {
-		code, body := get(t, "/restaurants/"+burgerID+"/menu")
-		if code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", code)
-		}
-		var rest struct{ ID, Name string }
-		mustDecode(t, body["restaurant"], &rest)
-		if rest.ID != burgerID || rest.Name != "Brigade Burger" {
-			t.Errorf("restaurant = %+v", rest)
-		}
-		var items []struct {
-			Name       string
-			PriceCents int64 `json:"price_cents"`
-		}
-		mustDecode(t, body["items"], &items)
-		// Truffle Burger is unavailable, so it's hidden.
-		if len(items) != 2 || items[0].Name != "Classic Burger" || items[0].PriceCents != 1150 || items[1].Name != "Fries" {
-			t.Errorf("items = %+v", items)
-		}
-	})
-
-	t.Run("menu of another restaurant doesn't leak items", func(t *testing.T) {
-		_, body := get(t, "/restaurants/"+noodleID+"/menu")
-		var items []struct{ Name string }
-		mustDecode(t, body["items"], &items)
-		if len(items) != 2 || items[0].Name != "Gyoza" {
-			t.Errorf("items = %+v", items)
-		}
-	})
-
-	t.Run("empty menu is an empty list, not null", func(t *testing.T) {
-		code, body := get(t, "/restaurants/"+emptyID+"/menu")
-		if code != http.StatusOK {
-			t.Fatalf("status = %d, want 200", code)
-		}
-		if got := string(body["items"]); got != "[]" {
-			t.Errorf("items = %s, want []", got)
-		}
-	})
-
-	t.Run("unknown restaurant is 404", func(t *testing.T) {
-		code, _ := get(t, "/restaurants/01938a10-0000-7000-8000-00000000dead/menu")
-		if code != http.StatusNotFound {
-			t.Errorf("status = %d, want 404", code)
-		}
-	})
-
-	t.Run("malformed id is 400", func(t *testing.T) {
-		code, _ := get(t, "/restaurants/not-a-uuid/menu")
-		if code != http.StatusBadRequest {
-			t.Errorf("status = %d, want 400", code)
 		}
 	})
 }
 
-func mustDecode(t *testing.T, raw json.RawMessage, v any) {
+func wantCode(t *testing.T, err error, want connect.Code) {
 	t.Helper()
-	if err := json.Unmarshal(raw, v); err != nil {
-		t.Fatalf("decode %s: %v", raw, err)
+	var ce *connect.Error
+	if !errors.As(err, &ce) || ce.Code() != want {
+		t.Errorf("err = %v, want code %v", err, want)
 	}
 }

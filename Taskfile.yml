@@ -21,12 +21,49 @@ env:
 
 tasks:
   lint:
-    desc: Lint Go code and migrations
+    desc: Lint Go code, migrations and the API contract (the breaking check fetches main from origin, so it needs the network)
     cmds:
       - task: lint:go
       - sqlc diff # fails if the generated code doesn't match the SQL (ADR-0002 §1); fix with `task generate`
       - go run ./tools/adrtimeline -check # fails if docs/adr/timeline.md is stale (#23); fix with `task docs:timeline`
       - task: lint:migrations
+      - task: lint:proto
+
+  # The API contract's checks (ADR-0008): style, staleness of the generated code, and breaking changes against main.
+  lint:proto:
+    desc: Lint the .proto files, check the generated Go is fresh, and check for breaking changes against main
+    cmds:
+      - task: hook:proto
+      - task: lint:proto:breaking
+
+  # The Claude hook's check for an edited .proto file: the offline proto checks. The breaking check needs the network,
+  # so it waits for task lint and CI.
+  hook:proto:
+    desc: Lint the .proto files and check the generated Go is fresh, as the Claude hook does after each .proto edit
+    cmds:
+      - buf lint
+      # Generate into bin/ and compare, so a fresh but uncommitted generation doesn't fail it. Fix with `task generate`.
+      - buf generate --output bin/bufcheck
+      - git diff --no-index --exit-code bin/bufcheck/internal/gen internal/gen
+
+  lint:proto:breaking:
+    desc: Fail if the API breaks a client of main's API (buf breaking)
+    cmds:
+      # Fetch main's tip first: CI's checkout has only the branch. Fetch shallowly only in a shallow clone, since
+      # --depth=1 in a full clone would cut its history down to one commit. Before main has a proto/ there is nothing
+      # to break.
+      - |
+        if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+          git fetch --quiet --depth=1 origin main
+        else
+          git fetch --quiet origin main
+        fi
+      - |
+        if ! git cat-file -e FETCH_HEAD:proto 2>/dev/null; then
+          echo "main has no proto/ yet: nothing to compare against"
+          exit 0
+        fi
+        buf breaking --against ".git#ref=$(git rev-parse FETCH_HEAD),subdir=proto"
 
   lint:migrations:
     desc: Check the migration files' checksums, replay them on a throwaway Postgres, and lint them
@@ -72,9 +109,10 @@ tasks:
       - squawk --pg-version {{.PG_VERSION}} {{.FILES | shellQuote}}
 
   generate:
-    desc: Generate typed Go from the SQL queries (sqlc)
+    desc: Generate typed Go from the SQL queries (sqlc) and from the API's .proto files (buf)
     cmds:
       - sqlc generate
+      - buf generate
 
   test:
     desc: Run all tests with the race detector (needs Docker for the integration tests)

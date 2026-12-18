@@ -36,7 +36,7 @@ const pgxPath = "github.com/jackc/pgx"
 // Adding a shared package means adding it here, which the guardrail flag marks for review.
 func isShared(name string) bool {
 	switch name {
-	case "archtest", "config", "httpjson", "httpmw", "testdb":
+	case "archtest", "config", "connecterr", "gen", "httpjson", "httpmw", "testdb":
 		return true
 	}
 	return false
@@ -48,8 +48,8 @@ func mayUseDB(name string) bool {
 	return name == "testdb" || name == "archtest"
 }
 
-// isTransport reports whether sub is the name of one of domain d's transport packages (ADR-0006 §2):
-// <d>http now, and <d>grpc when gRPC arrives.
+// isTransport reports whether sub is the name of domain d's transport package (ADR-0006 §2): <d>http, whose Connect
+// handler serves both gRPC and JSON (ADR-0008 §3).
 func isTransport(d, sub string) bool {
 	return sub == d+"http"
 }
@@ -298,6 +298,11 @@ func importProblems(dir, d string) []string {
 					problems = append(problems, fmt.Sprintf("%s:%d imports %s; %s", name, line, p, testDBBan))
 				case isService && (isPkgOrSub(p, "net/http") || isPkgOrSub(p, "encoding/json") || isPkgOrSub(p, internalPath+"httpjson")):
 					problems = append(problems, fmt.Sprintf("%s:%d imports %s; the service has no HTTP or JSON, which belong in the transport (ADR-0003 §1)", name, line, p))
+				case isService && (genDomain(p) != "" || isPkgOrSub(p, "google.golang.org/protobuf") ||
+					isPkgOrSub(p, "connectrpc.com/connect") || isPkgOrSub(p, internalPath+"connecterr")):
+					problems = append(problems, fmt.Sprintf("%s:%d imports %s; the service never sees proto or Connect types, which belong in the transport (ADR-0008)", name, line, p))
+				case !isService && genDomain(p) != "" && genDomain(p) != d:
+					problems = append(problems, fmt.Sprintf("%s:%d imports %s; a transport imports only its own domain's generated API (ADR-0008)", name, line, p))
 				case !isService:
 					if why := transportBan(p); why != "" {
 						problems = append(problems, fmt.Sprintf("%s:%d imports %s; %s", name, line, p, why))
@@ -307,6 +312,17 @@ func importProblems(dir, d string) []string {
 		}
 	}
 	return problems
+}
+
+// genDomain returns the domain whose generated proto package p is, such as "orders" for
+// internal/gen/brigade/orders/v1, or "" if p isn't generated proto code.
+func genDomain(p string) string {
+	rest, ok := strings.CutPrefix(p, internalPath+"gen/brigade/")
+	if !ok {
+		return ""
+	}
+	d, _, _ := strings.Cut(rest, "/")
+	return d
 }
 
 // isPkgOrSub reports whether p is the package pkg or one under it, such as encoding/json/v2 under encoding/json.

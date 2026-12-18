@@ -10,6 +10,8 @@ paths=(
   .golangci.yml
   .squawk.toml
   sqlc.yaml
+  buf.yaml
+  buf.gen.yaml
   Taskfile.yml
   mise.toml
   mise.local.toml

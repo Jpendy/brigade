@@ -7,11 +7,11 @@ flowchart TB
     customer(["Customer"])
 
     subgraph brigade["Brigade"]
-        core["Core service<br/><small>Go, cmd/brigade<br/>Orders and menus over a JSON HTTP API</small>"]
+        core["Core service<br/><small>Go, cmd/brigade<br/>Orders and menus over gRPC and JSON (Connect)</small>"]
         db[("Postgres<br/><small>One schema per domain</small>")]
     end
 
-    customer -- "JSON over HTTPS" --> core
+    customer -- "gRPC or JSON over HTTPS" --> core
     core -- "SQL (pgx)" --> db
 
     click customer "../people/#customer" "Customer"

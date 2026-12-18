@@ -1,6 +1,6 @@
 # ADR-0003: Domain structure: layers, types and where each rule lives
 
-- **Status:** Accepted. Amended by ADR-0004, ADR-0006
+- **Status:** Accepted. Amended by ADR-0004, ADR-0006, ADR-0008
 - **Date:** 2026-12-13
 - **Deciders:** Jake (owner), with Claude
 

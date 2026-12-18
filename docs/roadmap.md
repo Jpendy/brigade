@@ -158,19 +158,20 @@ Each phase opens with a problem the simulator or a fault can show. A phase ends 
 2. **Money.** Checkout with idempotency keys, the double-entry ledger, a fake payment provider with timeouts, retries and a circuit breaker, webhooks in. (C3, S10, F3, F4, N4)
 3. **Order lifecycle and events.** State machine, optimistic locking, outbox, Kafka, idempotent consumers, DLQ, ordering by key, async notifications. (Q6, C2, C5, Q2, Q3, C12, Q9, F10, C10, W4)
 4. **Couriers and dispatch (first outpost).** gRPC, the location flood, Redis positions, geohash, presence, the accept race, expiring offers, one dispatcher per zone, the order saga, time-partitioned history. (N5, W5, D2, S6, N3, C1, C6, C4, D5, D6)
-5. **Live tracking.** GraphQL BFF with DataLoader, WebSockets across servers, the tracking read model, read-your-writes. (N6, R11, N1, N2, R9, R4)
+5. **Live tracking.** The BFF (GraphQL with DataLoader if that style is chosen; the style is open, see `CLAUDE.md`), WebSockets across servers, the tracking read model, read-your-writes. (N6, R11, N1, N2, R9, R4)
 6. **Dinner-rush browsing.** Menu cache (stampede, invalidation, LRU), read replica, search, cursor pagination, photos via pre-signed upload plus CDN. (R2, R5, R7, R8, R3, D4, R10, R12, W9)
 7. **Surviving the rush.** Gateway plus rate limits, autoscaling, load shedding, bulkheads, graceful degradation, PgBouncer, the specials oversell. (T7, T5, T4, Q1, F6, F5, F7, F11, C11)
 8. **Operating it.** Canary, flags and rollback, expand/contract migrations, two of everything, a restore drill, nightly payouts and reconciliation, the CAP ADR. (T8, F12, D11, F1, D9, Q5, C7)
 
 Tooling: real enterprise tools, each added in the phase that needs it. Draft order:
 - **Day one:** Docker + Compose, GitHub Actions, golangci-lint, Atlas migrations (apply and validate) + squawk (migration lint; Atlas lint needs a paid account since v0.38), sqlc (typed queries, `sqlc diff` in CI), depguard architecture rules (ADR-0002), Taskfile, mise (one pinned version per tool, local and CI)
+- **P0:** buf + Connect, the protobuf API contract (ADR-0008, #25)
 - **P0, still open:** govulncheck and dependency updates (#26)
 - **P1:** kind, Helm + Kustomize, Tilt, Envoy Gateway on the Gateway API (not ingress-nginx, retired in 2026), Prometheus/Grafana/Tempo/Loki, k6
 - **P2:** Stripe test mode + Connect, SOPS or External Secrets, mutation testing (with the ledger)
 - **P3:** Kafka (Strimzi) + Apicurio
-- **P4:** Redis/Valkey, gRPC + buf
-- **P5:** GraphQL Yoga or Apollo + graphql-inspector or Hive
+- **P4:** Redis/Valkey
+- **P5:** the BFF on Connect-ES clients; its own API style is open (GraphQL Yoga or Apollo + graphql-inspector or Hive, tRPC, or REST)
 - **P6:** CloudNativePG, OpenSearch, S3-compatible store
 - **P7:** HPA + KEDA, PgBouncer
 - **P8:** Argo CD, Argo Rollouts, OpenFeature
