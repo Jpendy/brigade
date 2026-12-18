@@ -73,4 +73,6 @@ nav:
       - adr/0007-middleware-config-logging.md
       - adr/0008-api-contract.md
   - Guardrails: guardrails.md
+  - Guides:
+      - guides/adding-a-domain.md
   - Roadmap: roadmap.md
