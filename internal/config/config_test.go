@@ -2,6 +2,7 @@ package config
 
 import (
 	"log/slog"
+	"maps"
 	"strings"
 	"testing"
 )
@@ -14,23 +15,39 @@ func (e env) lookup(k string) (string, bool) {
 	return v, ok
 }
 
+// required is an environment with a value for every required setting, with changes on top.
+func required(changes env) env {
+	e := env{
+		"DATABASE_URL": "postgres://db/x", "AUTH_ISSUER": "http://id.test/realms/x",
+		"AUTH_AUDIENCE": "api", "AUTH_JWKS_URL": "https://id.test/keys",
+	}
+	maps.Copy(e, changes)
+	return e
+}
+
 func TestParseDefaults(t *testing.T) {
-	cfg, err := parse(env{"DATABASE_URL": "postgres://localhost/brigade"}.lookup)
+	cfg, err := parse(required(nil).lookup)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Config{Port: 8080, DatabaseURL: "postgres://localhost/brigade", LogLevel: slog.LevelInfo}
+	want := Config{
+		Port: 8080, DatabaseURL: "postgres://db/x", LogLevel: slog.LevelInfo,
+		AuthIssuer: "http://id.test/realms/x", AuthAudience: "api", AuthJWKSURL: "https://id.test/keys",
+	}
 	if cfg != want {
 		t.Errorf("cfg = %+v, want %+v", cfg, want)
 	}
 }
 
 func TestParseReadsEverySetting(t *testing.T) {
-	cfg, err := parse(env{"PORT": "9090", "HOST": "127.0.0.1", "DATABASE_URL": "postgres://db/x", "LOG_LEVEL": "debug"}.lookup)
+	cfg, err := parse(required(env{"PORT": "9090", "HOST": "127.0.0.1", "LOG_LEVEL": "debug"}).lookup)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Config{Port: 9090, Host: "127.0.0.1", DatabaseURL: "postgres://db/x", LogLevel: slog.LevelDebug}
+	want := Config{
+		Port: 9090, Host: "127.0.0.1", DatabaseURL: "postgres://db/x", LogLevel: slog.LevelDebug,
+		AuthIssuer: "http://id.test/realms/x", AuthAudience: "api", AuthJWKSURL: "https://id.test/keys",
+	}
 	if cfg != want {
 		t.Errorf("cfg = %+v, want %+v", cfg, want)
 	}
@@ -44,7 +61,12 @@ func TestParseNamesEveryBadSetting(t *testing.T) {
 		env  env
 		want []string
 	}{
-		{name: "missing database URL", env: env{}, want: []string{"DATABASE_URL is required"}},
+		{
+			name: "nothing set", env: env{},
+			want: []string{"DATABASE_URL is required", "AUTH_ISSUER is required", "AUTH_AUDIENCE is required", "AUTH_JWKS_URL is required"},
+		},
+		{name: "issuer with no scheme", env: env{"AUTH_ISSUER": "id.test/x"}, want: []string{`AUTH_ISSUER "id.test/x"`}},
+		{name: "key URL not http", env: env{"AUTH_JWKS_URL": "file:///keys"}, want: []string{`AUTH_JWKS_URL "file:///keys"`}},
 		{name: "empty database URL", env: env{"DATABASE_URL": ""}, want: []string{"DATABASE_URL is required"}},
 		{name: "port not a number", env: env{"DATABASE_URL": "x", "PORT": "abc"}, want: []string{`PORT "abc"`}},
 		{name: "port out of range", env: env{"DATABASE_URL": "x", "PORT": "70000"}, want: []string{`PORT "70000"`}},

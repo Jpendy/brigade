@@ -1,0 +1,112 @@
+{
+  "realm": "brigade",
+  "enabled": true,
+  "displayName": "Brigade",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "passwordPolicy": "length(15)",
+  "accessTokenLifespan": 300,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      { "name": "customer", "description": "Orders food. Everyone who signs up gets this role." },
+      { "name": "restaurant", "description": "Works for a restaurant. Assigned by an admin." },
+      { "name": "courier", "description": "Delivers orders. Assigned by an admin." },
+      {
+        "name": "default-roles-brigade",
+        "description": "The roles every new user gets",
+        "composite": true,
+        "composites": { "realm": ["customer"] }
+      }
+    ]
+  },
+  "defaultRole": { "name": "default-roles-brigade" },
+  "clients": [
+    {
+      "clientId": "brigade-web",
+      "name": "Brigade web app",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "defaultClientScopes": ["basic"],
+      "protocolMappers": [
+        {
+          "name": "brigade-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "brigade-api", "access.token.claim": "true", "id.token.claim": "false" }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": { "claim.name": "roles", "multivalued": "true", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    },
+    {
+      "clientId": "brigade-local",
+      "name": "Local only: password login for task token and the tests",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "defaultClientScopes": ["basic"],
+      "protocolMappers": [
+        {
+          "name": "brigade-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "brigade-api", "access.token.claim": "true", "id.token.claim": "false" }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": { "claim.name": "roles", "multivalued": "true", "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "01938a10-0000-7000-8000-000000001001",
+      "username": "customer@brigade.example",
+      "email": "customer@brigade.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Demo",
+      "lastName": "Customer",
+      "credentials": [{ "type": "password", "value": "brigade-local-demo" }],
+      "realmRoles": ["customer"]
+    },
+    {
+      "id": "01938a10-0000-7000-8000-000000001002",
+      "username": "restaurant@brigade.example",
+      "email": "restaurant@brigade.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Demo",
+      "lastName": "Restaurant",
+      "credentials": [{ "type": "password", "value": "brigade-local-demo" }],
+      "realmRoles": ["restaurant"]
+    },
+    {
+      "id": "01938a10-0000-7000-8000-000000001003",
+      "username": "courier@brigade.example",
+      "email": "courier@brigade.example",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Demo",
+      "lastName": "Courier",
+      "credentials": [{ "type": "password", "value": "brigade-local-demo" }],
+      "realmRoles": ["courier"]
+    }
+  ]
+}

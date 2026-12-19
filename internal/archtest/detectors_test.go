@@ -223,6 +223,9 @@ func TestLintFlagsFixture(t *testing.T) {
 		"use of `pgxpool.New` forbidden", "use of `pp.NewWithConfig` forbidden", "use of `New` forbidden",
 		"import 'database/sql' is not allowed from list 'pgx-only'",
 		"import 'github.com/jackc/pgx/v5/stdlib' is not allowed from list 'pgx-only'",
+		// ADR-0010 §2: only internal/auth verifies tokens.
+		"import 'github.com/coreos/go-oidc/v3/oidc' is not allowed from list 'tokens-only-in-auth'",
+		"import 'github.com/go-jose/go-jose/v4/jwt' is not allowed from list 'tokens-only-in-auth'",
 		// ADR-0007: no fresh contexts, no environment reads outside internal/config, slog only, with the context.
 		"use of `context.Background` forbidden", "use of `context.TODO` forbidden",
 		"use of `os.Getenv` forbidden", "use of `os.LookupEnv` forbidden", "use of `os.Environ` forbidden",

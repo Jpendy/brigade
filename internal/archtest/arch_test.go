@@ -36,7 +36,7 @@ const pgxPath = "github.com/jackc/pgx"
 // Adding a shared package means adding it here, which the guardrail flag marks for review.
 func isShared(name string) bool {
 	switch name {
-	case "archtest", "config", "connecterr", "gen", "httpjson", "httpmw", "testdb":
+	case "archtest", "auth", "config", "connecterr", "gen", "httpjson", "httpmw", "testdb":
 		return true
 	}
 	return false

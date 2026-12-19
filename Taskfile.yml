@@ -9,6 +9,11 @@ vars:
   # Local dev database from compose.yaml. Override with DATABASE_URL in the environment.
   DATABASE_URL: '{{.DATABASE_URL | default "postgres://brigade:brigade@localhost:5432/brigade?sslmode=disable"}}'
 
+  # Login and tokens (ADR-0010): local dev and internal/auth's integration test.
+  KEYCLOAK_IMAGE: quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+  # The local realm from keycloak/brigade-realm.json.
+  AUTH_ISSUER: http://localhost:8081/realms/brigade
+
   # The docs site's builder (#23): the official image, pinned by digest so a moved tag can't change it. Renovate updates it (ADR-0009).
   # Material for MkDocs reaches end of life on 2027-05-05; the move to Zensical is #62, so its warning is off.
   MKDOCS_IMAGE: squidfunk/mkdocs-material:9.8.2@sha256:fd13d78a4b1da637405c0336c9f0a4e0594b59271df106bd9cd64cae56cd1f38
@@ -19,6 +24,7 @@ vars:
 
 env:
   POSTGRES_IMAGE: postgres:{{.POSTGRES_TAG}}
+  KEYCLOAK_IMAGE: "{{.KEYCLOAK_IMAGE}}"
 
 tasks:
   lint:
@@ -171,24 +177,41 @@ tasks:
       - docker run --rm -it -e NO_MKDOCS_2_WARNING=1 -p 127.0.0.1:8000:8000 -v "{{.ROOT_DIR}}:/docs" {{.MKDOCS_IMAGE}}
 
   up:
-    desc: Start local Postgres and apply migrations
+    desc: Start local Postgres and Keycloak, and apply migrations
     cmds:
       - docker compose up -d --wait
       - task: migrate
 
   down:
-    desc: Stop local Postgres (data is kept in a volume)
+    desc: Stop local Postgres (its data is kept in a volume) and Keycloak (its data isn't)
     cmds:
       - docker compose down
 
   run:
-    desc: Run the service against local Postgres (starts it and applies migrations first)
+    desc: Run the service against local Postgres and Keycloak (starts them and applies migrations first)
     deps: [up]
     env:
       DATABASE_URL: "{{.DATABASE_URL}}"
+      AUTH_ISSUER: "{{.AUTH_ISSUER}}"
+      AUTH_AUDIENCE: brigade-api
+      AUTH_JWKS_URL: "{{.AUTH_ISSUER}}/protocol/openid-connect/certs"
       HOST: 127.0.0.1 # localhost only: not reachable from the network, and no Windows Firewall prompt
     cmds:
       - go run ./cmd/brigade
+
+  token:
+    desc: Print a demo user's access token (ROLE=customer, restaurant or courier; needs `task up`)
+    silent: true # so $(task token) is only the token
+    vars:
+      ROLE: '{{.ROLE | default "customer"}}'
+    cmds:
+      # brigade-local is the realm's local-only client with password login. -b: no CRLF on Windows.
+      - |
+        set -o pipefail
+        curl -sS --fail-with-body "{{.AUTH_ISSUER}}/protocol/openid-connect/token" \
+          -d grant_type=password -d client_id=brigade-local \
+          --data-urlencode username={{printf "%s@brigade.example" .ROLE | shellQuote}} -d password=brigade-local-demo |
+          jq -br '.access_token // error(.error_description)'
 
   seed:
     desc: Load demo restaurants and menus into local Postgres

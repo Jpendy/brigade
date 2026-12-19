@@ -54,7 +54,7 @@
       "extractVersionTemplate": "^v?(?<version>.+)$"
     },
     {
-      "description": "Docker images pinned by tag and digest in Taskfile.yml vars (the docs builders).",
+      "description": "Docker images pinned by tag and digest in Taskfile.yml vars (Keycloak and the docs builders).",
       "customType": "regex",
       "managerFilePatterns": ["/^Taskfile\\.yml$/"],
       "matchStrings": [

@@ -34,6 +34,6 @@ missing restaurant is `NOT_FOUND`, and items the restaurant can't sell are `FAIL
 
 ## Data
 
-- `orders`: customer, restaurant, subtotal in cents, time placed. No foreign key to customers yet: that table comes
-  with auth.
+- `orders`: customer, restaurant, subtotal in cents, time placed. No foreign key for the customer: it is a
+  [Keycloak](keycloak.md) user ID, and those users aren't in this database.
 - `order_items`: belongs to one order; the menu item, its name and unit price as copied, and the quantity.

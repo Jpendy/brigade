@@ -58,10 +58,12 @@ nav:
       - People: architecture/people.md
       - architecture/core-service.md
       - architecture/postgres.md
+      - architecture/keycloak.md
       - architecture/catalog.md
       - architecture/orders.md
       - Flows:
           - architecture/flows/place-order.md
+          - architecture/flows/log-in.md
   - Decisions:
       - Timeline: adr/timeline.md
       - adr/0001-how-we-build.md
@@ -73,6 +75,7 @@ nav:
       - adr/0007-middleware-config-logging.md
       - adr/0008-api-contract.md
       - adr/0009-supply-chain.md
+      - adr/0010-identity-provider.md
   - Guardrails: guardrails.md
   - Guides:
       - guides/adding-a-domain.md

@@ -25,9 +25,10 @@ Needs [mise](https://mise.jdx.dev) (it installs the pinned Go, Task and tool ver
 
 ```sh
 mise install     # pinned toolchain
-task run         # start Postgres, apply migrations, run the service on 127.0.0.1:8080
+task run         # start Postgres and Keycloak, apply migrations, run the service on 127.0.0.1:8080
 task seed        # load demo restaurants and menus
-task test        # all tests, with real Postgres in containers
+task token       # print a demo customer's access token
+task test        # all tests, with real Postgres and Keycloak in containers
 task lint        # Go lint, vulnerabilities, generated code, migrations, API contract, ADR timeline (needs the network)
 task docs:serve  # the docs site at http://127.0.0.1:8000/brigade/
 ```

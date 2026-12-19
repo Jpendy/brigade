@@ -5,8 +5,8 @@ The three kinds of user. Brigade is a marketplace: it serves all three, and mone
 ## Customer
 
 Browses restaurants and their menus, and places orders. Today the customer is the only user with endpoints: see
-[Catalog](catalog.md#api) and [Orders](orders.md#api). Until auth lands, a request
-names its customer ID itself.
+[Catalog](catalog.md#api) and [Orders](orders.md#api). Anyone who signs up in
+[Keycloak](keycloak.md) is a customer. Until #84 puts the API behind that login, a request names its customer ID itself.
 
 ## Restaurant
 

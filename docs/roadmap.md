@@ -18,7 +18,7 @@ IDs are a bucket letter plus a row number (T3 = Traffic, row 3).
 | ID | Problem | Verdict | Delivery version |
 |---|---|---|---|
 | T1 | One server can't keep up | Core | Simulator pushes order load. Run several stateless pods. |
-| T2 | Sessions stored in server memory | Core | Login tokens (JWT) for customers, restaurants and couriers |
+| T2 | Sessions stored in server memory | Core | Login tokens (JWT) from Keycloak for customers, restaurants and couriers (ADR-0010) |
 | T3 | The load balancer can fail | Skip | Kubernetes handles it. Mention it in an ADR. |
 | T4 | Traffic spikes | Core | Friday 6 pm rush. Autoscale on CPU and queue depth. |
 | T5 | One client floods the API | Core | Rate limit at the gateway, per user and per courier device |
@@ -153,8 +153,8 @@ IDs are a bucket letter plus a row number (T3 = Traffic, row 3).
 
 Each phase opens with a problem the simulator or a fault can show. A phase ends when its GitHub milestone closes, and the milestone's last ticket is a brigade-audit `full` run (ADR-0005 §1).
 
-0. **First slice.** Go core + Postgres: browse a menu, place an order. Indexes, DB constraints, time-sorted IDs. (D1, R1, W6)
-1. **Make it measurable.** OpenTelemetry + Grafana, simulator v1, run on a local Kubernetes cluster with stateless pods. (F8, T1, T2, N7)
+0. **First slice.** Go core + Postgres: browse a menu, place an order. Indexes, DB constraints, time-sorted IDs. Login tokens, moved ahead of phase 1 to have auth in while the app is thin. (D1, R1, W6, T2)
+1. **Make it measurable.** OpenTelemetry + Grafana, simulator v1, run on a local Kubernetes cluster with stateless pods. (F8, T1, N7)
 2. **Money.** Checkout with idempotency keys, the double-entry ledger, a fake payment provider with timeouts, retries and a circuit breaker, webhooks in. (C3, S10, F3, F4, N4)
 3. **Order lifecycle and events.** State machine, optimistic locking, outbox, Kafka, idempotent consumers, DLQ, ordering by key, async notifications. (Q6, C2, C5, Q2, Q3, C12, Q9, F10, C10, W4)
 4. **Couriers and dispatch (first outpost).** gRPC, the location flood, Redis positions, geohash, presence, the accept race, expiring offers, one dispatcher per zone, the order saga, time-partitioned history. (N5, W5, D2, S6, N3, C1, C6, C4, D5, D6)
@@ -167,6 +167,7 @@ Tooling: real enterprise tools, each added in the phase that needs it. Draft ord
 - **Day one:** Docker + Compose, GitHub Actions, golangci-lint, Atlas migrations (apply and validate) + squawk (migration lint; Atlas lint needs a paid account since v0.38), sqlc (typed queries, `sqlc diff` in CI), depguard architecture rules (ADR-0002), Taskfile, mise (one pinned version per tool, local and CI)
 - **P0:** buf + Connect, the protobuf API contract (ADR-0008, #25)
 - **P0:** govulncheck, Renovate dependency updates and the supply-chain repo settings (ADR-0009, #26)
+- **P0:** Keycloak, the identity provider (ADR-0010, #22)
 - **P1:** kind, Helm + Kustomize, Tilt, Envoy Gateway on the Gateway API (not ingress-nginx, retired in 2026), Prometheus/Grafana/Tempo/Loki, k6
 - **P2:** Stripe test mode + Connect, SOPS or External Secrets, mutation testing (with the ledger)
 - **P3:** Kafka (Strimzi) + Apicurio

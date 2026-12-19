@@ -8,7 +8,7 @@ Every decision and amendment, generated from each ADR's header and its `## Amend
 | ADR | Decided | Status |
 |---|---|---|
 | [ADR-0001: How we build: work split, review loop and guardrail layers](0001-how-we-build.md) | 2026-12-11 | Accepted. Amended by [ADR-0004](0004-decision-records.md), [ADR-0005](0005-process-principles.md), [ADR-0006](0006-language-native-guardrails.md) |
-| [ADR-0002: Data access, domain boundaries and data conventions](0002-data-access.md) | 2026-12-12 | Accepted. Amended by [ADR-0004](0004-decision-records.md), [ADR-0006](0006-language-native-guardrails.md), [ADR-0008](0008-api-contract.md) |
+| [ADR-0002: Data access, domain boundaries and data conventions](0002-data-access.md) | 2026-12-12 | Accepted. Amended by [ADR-0004](0004-decision-records.md), [ADR-0006](0006-language-native-guardrails.md), [ADR-0008](0008-api-contract.md), [ADR-0010](0010-identity-provider.md) |
 | [ADR-0003: Domain structure: layers, types and where each rule lives](0003-domain-structure.md) | 2026-12-13 | Accepted. Amended by [ADR-0004](0004-decision-records.md), [ADR-0006](0006-language-native-guardrails.md), [ADR-0008](0008-api-contract.md) |
 | [ADR-0004: How decisions are recorded](0004-decision-records.md) | 2026-12-14 | Accepted |
 | [ADR-0005: Process principles in the ADR, procedure in the skills](0005-process-principles.md) | 2026-12-15 | Accepted. Amended by [ADR-0009](0009-supply-chain.md) |
@@ -16,8 +16,13 @@ Every decision and amendment, generated from each ADR's header and its `## Amend
 | [ADR-0007: Cross-cutting HTTP concerns in middleware, typed config, and structured logs](0007-middleware-config-logging.md) | 2026-12-17 | Accepted |
 | [ADR-0008: The core's API contract is protobuf, served with Connect](0008-api-contract.md) | 2026-12-17 | Accepted |
 | [ADR-0009: Supply-chain checks: govulncheck, Renovate and repo settings](0009-supply-chain.md) | 2026-12-18 | Accepted |
+| [ADR-0010: Login through Keycloak, and tokens any service can verify](0010-identity-provider.md) | 2026-12-19 | Accepted |
 
 ## Timeline
+
+### 2026-12-19
+
+- **[ADR-0010](0010-identity-provider.md) accepted:** Login through Keycloak, and tokens any service can verify
 
 ### 2026-12-18
 
