@@ -65,6 +65,12 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **govulncheck fails on a known vulnerability in code we call** (§1). Third-party tool, no committed self-test (§5): break-tested on #26, where it failed on two real vulnerabilities on `main` before the fix.
 - **Renovate's config does what §2 says: the groups, the cooldown, Go with no schedule, `go.mod`'s `go` line left alone, and digest pins kept.** `task lint` checks only that it parses (`jq empty`); Renovate checks the rest on each run and reports errors in an issue. Once #26 merges, its Dependency Dashboard is checked by hand against the expected list, with the result posted on #26. Nothing tests the grouping or that alert fixes skip the schedule. Review: the guardrail flag marks any change to the config.
 
+## ADR-0010: Identity provider
+- **Services verify the caller's token, and orders take the customer ID from it** (§2, §3). Not built yet: #84.
+- **A role never grants access to a particular restaurant or order; the domain's service checks that** (§4). Review: no reasonable automated check. #84 adds an auth decision for every method.
+- **Brigade stores no accounts or passwords** (§1). Review: no reasonable automated check.
+- **The realm file is for local use and tests only** (§5). Review. Nothing deploys Keycloak yet; the deploy phase needs its own realm.
+
 ## Docs site (#23; the rules are in the brigade-review rules lens)
 Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses
 every Mermaid diagram (`task docs:diagrams`), fails if `docs/adr/timeline.md` is stale (`task lint`), and archtest

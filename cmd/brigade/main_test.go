@@ -10,6 +10,9 @@ import (
 // setting, and that pgx's own error, whose password masking is only best effort, isn't passed on. run returns before
 // it opens a pool or listens.
 func TestRunRejectsBadDatabaseURL(t *testing.T) {
+	t.Setenv("AUTH_ISSUER", "http://id.test/realms/x")
+	t.Setenv("AUTH_AUDIENCE", "api")
+	t.Setenv("AUTH_JWKS_URL", "http://id.test/keys")
 	t.Setenv("DATABASE_URL", "postgres://brigade:p@ss-secret@db:notaport/brigade")
 	err := run(slog.New(slog.DiscardHandler), new(slog.LevelVar))
 	if err == nil {

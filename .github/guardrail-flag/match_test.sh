@@ -36,6 +36,7 @@ cmd/brigade/integration_test.go
 cmd/brigade/testdata/lintbans/allowed.go
 internal/testdb/schema_test.go
 internal/testdb/testdata/schema_breaks.sql
+internal/auth/keycloak_test.go
 renovate.json
 renovate.json5
 .github/renovate.json
@@ -46,6 +47,7 @@ renovate.json5
 .renovaterc.json
 .renovaterc.json5
 internal/testdb/testdb.go
+internal/auth/auth.go
 .github/renovate.yml
 sub/renovate.json
 .golangci.yml.bak
@@ -90,6 +92,7 @@ cmd/brigade/integration_test.go
 cmd/brigade/testdata/lintbans/allowed.go
 internal/testdb/schema_test.go
 internal/testdb/testdata/schema_breaks.sql
+internal/auth/keycloak_test.go
 renovate.json
 renovate.json5
 .github/renovate.json

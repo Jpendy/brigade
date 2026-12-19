@@ -43,6 +43,9 @@ paths=(
   # ADR-0002's schema-convention check (#32), which needs the migrated database, and its fixture.
   internal/testdb/schema_test.go
   internal/testdb/testdata/
+  # ADR-0010's login rules, checked against a real Keycloak: what access tokens carry and how long they last, PKCE, no
+  # password login on the web client, and the role a sign-up gets.
+  internal/auth/keycloak_test.go
   # Renovate's config (ADR-0009): its cooldown, grouping and digest pinning are supply-chain controls. Every file
   # name Renovate reads, since it takes the first it finds.
   renovate.json

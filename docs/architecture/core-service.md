@@ -30,13 +30,16 @@ each bad setting. No other code reads the environment ([ADR-0007](../adr/0007-mi
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | Postgres connection string. Required. |
+| `AUTH_ISSUER` | The identity provider's issuer URL, which every access token must name. Required. |
+| `AUTH_AUDIENCE` | The audience every access token must name. Required. |
+| `AUTH_JWKS_URL` | Where the public keys that check the tokens are. Required. |
 | `PORT` | Port to listen on, 1 to 65535. Default `8080`. |
 | `HOST` | Interface to listen on. Empty means all; local dev sets `127.0.0.1`. |
 | `LOG_LEVEL` | Lowest level logged: `debug`, `info`, `warn` or `error`. Default `info`. |
 
 ## Run it
 
-`task run` starts Postgres, applies migrations and runs the service. `task seed` loads demo restaurants and menus.
+`task run` starts Postgres and [Keycloak](keycloak.md), applies migrations and runs the service. `task seed` loads demo restaurants and menus.
 Then call a method with JSON over HTTP:
 
 ```sh

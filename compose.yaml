@@ -1,5 +1,5 @@
-# Local Postgres for development. Start it with `task up`, which sets POSTGRES_IMAGE
-# from Taskfile.yml so local, migration checks and tests all run the same version.
+# Local Postgres and Keycloak for development. Start them with `task up`, which sets the images from Taskfile.yml
+# so local and the tests (and, for Postgres, the migration checks) all run the same versions.
 services:
   postgres:
     image: ${POSTGRES_IMAGE:?run through task up, which sets POSTGRES_IMAGE}
@@ -16,6 +16,27 @@ services:
       interval: 2s
       timeout: 2s
       retries: 15
+
+  # Login and tokens (ADR-0010). It keeps its data inside the container: `task down` removes it, and the next `task up`
+  # imports the realm file again, so a change to that file needs a `task down` first. Users who signed up are lost too.
+  keycloak:
+    image: ${KEYCLOAK_IMAGE:?run through task up, which sets KEYCLOAK_IMAGE}
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin # local dev only
+      KC_HOSTNAME: http://localhost:8081 # the tokens' issuer, whichever address the request used
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The image has no curl, so ask the health endpoint through bash.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
 
 volumes:
   pgdata:

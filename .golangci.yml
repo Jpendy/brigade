@@ -42,6 +42,18 @@ linters:
               desc: no mocked database; test against real Postgres with internal/testdb (ADR-0001)
             - pkg: github.com/DATA-DOG/go-sqlmock
               desc: no mocked database; test against real Postgres with internal/testdb (ADR-0001)
+        tokens-only-in-auth:
+          # ADR-0010 §2: one place verifies tokens, so no other code can read one without checking it.
+          files:
+            - "$all"
+            - "!**/internal/auth/**"
+          deny:
+            - pkg: github.com/coreos/go-oidc
+              desc: verify tokens through internal/auth (ADR-0010 §2)
+            - pkg: github.com/go-jose/go-jose
+              desc: verify tokens through internal/auth (ADR-0010 §2)
+            - pkg: github.com/golang-jwt/jwt
+              desc: verify tokens through internal/auth (ADR-0010 §2)
     forbidigo:
       # Type-aware, so aliased and dot imports count. Where each ban doesn't apply is in the exclusions below, one
       # rule per ban, matched on its msg: an exclusion names a linter, not a rule, so a path-only one would switch

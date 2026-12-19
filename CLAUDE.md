@@ -25,6 +25,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **ADR-0007, middleware, config and logging:** cross-cutting HTTP concerns in middleware applied once in `main`, typed config in `internal/config`, structured `slog` logs with the request's context.
 - **ADR-0008, API contract:** the core's API is protobuf in `proto/`, served by Connect handlers (gRPC and JSON), with buf lint, breaking and stale-code checks.
 - **ADR-0009, supply chain:** govulncheck in `task lint`, Renovate update PRs (grouped, with a cooldown), the security repo settings, and the lighter review for weekly dependency PRs.
+- **ADR-0010, identity provider:** Keycloak owns login and tokens, `internal/auth` verifies them, and roles never grant access to particular data.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the outposts, and a TypeScript BFF.

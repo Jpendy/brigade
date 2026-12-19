@@ -80,4 +80,5 @@ exported name shows up in review.
 imports only its own; `connecterr` turns an unexpected error into a bare "internal error" for every transport
 ([ADR-0008](../adr/0008-api-contract.md)); `httpjson` writes the health checks' JSON;
 `httpmw` holds the middleware chain `main` wraps around every route, and the log handler that adds the request ID;
+`auth` verifies access tokens and says who is calling ([ADR-0010](../adr/0010-identity-provider.md));
 `config` reads the service's settings once at startup ([ADR-0007](../adr/0007-middleware-config-logging.md)).
