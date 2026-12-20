@@ -1,6 +1,7 @@
 # Placing an order
 
-`OrderService.PlaceOrder`, from request to response. Each layer does only its own job: the transport checks the request's shape,
+`OrderService.PlaceOrder`, from request to response, once auth has let the customer in
+([calling the API](call-the-api.md)). Each layer does only its own job: the transport checks the request's shape,
 the [orders](../orders.md) service decides whether the order can be placed and prices it from the
 [catalog](../catalog.md), and [Postgres](../postgres.md) holds the invariants
 ([ADR-0003](../../adr/0003-domain-structure.md)).
@@ -14,12 +15,12 @@ sequenceDiagram
     participant K as catalog.Service
     participant DB as Postgres
 
-    C->>H: PlaceOrder {customer_id, restaurant_id, items}
+    C->>H: PlaceOrder {restaurant_id, items}
     Note over H: Decode (64 KiB max)<br/>and check shape: 1-50 lines, quantity 1-99
     alt bad body or shape
         H-->>C: INVALID_ARGUMENT and the reason
     end
-    H->>O: Place(PlaceOrder)
+    H->>O: Place(PlaceOrder), with the customer from the token
     O->>K: AvailableItems(restaurant, item IDs)
     K->>DB: restaurant exists?
     alt no such restaurant

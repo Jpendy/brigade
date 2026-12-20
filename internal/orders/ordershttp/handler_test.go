@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/google/uuid"
 	"google.golang.org/protobuf/proto"
 
+	"github.com/Jpendy/brigade/internal/auth"
 	"github.com/Jpendy/brigade/internal/catalog"
 	ordersv1 "github.com/Jpendy/brigade/internal/gen/brigade/orders/v1"
 	"github.com/Jpendy/brigade/internal/gen/brigade/orders/v1/ordersv1connect"
@@ -27,6 +29,7 @@ const (
 	truffleBurger = "01938a10-0000-7000-8000-000000000103" // unavailable
 	tonkotsuRamen = "01938a10-0000-7000-8000-000000000201" // Mise Noodle Bar's
 	customerID    = "0193f000-0000-7000-8000-000000000001"
+	otherCustomer = "0193f000-0000-7000-8000-000000000002"
 	unknownID     = "0193f000-0000-7000-8000-00000000dead"
 )
 
@@ -40,15 +43,25 @@ func startServer(t *testing.T, h http.Handler) *httptest.Server {
 	return srv
 }
 
+// as serves the orders API to the customer with the given ID, as if the auth middleware had verified their token.
+func as(customer string, s *orders.Service) http.Handler {
+	mux := http.NewServeMux()
+	ordershttp.Register(mux, s)
+	caller := auth.Caller{ID: uuid.MustParse(customer), Roles: []auth.Role{auth.RoleCustomer}}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mux.ServeHTTP(w, r.WithContext(auth.WithCaller(r.Context(), caller)))
+	})
+}
+
 // protocols are the two ways callers reach the API (ADR-0008): JSON over HTTP, as curl uses it, and gRPC, as the BFF
 // and the outposts will. Every case runs over both.
 func protocols() map[string]connect.ClientOption {
 	return map[string]connect.ClientOption{"json": connect.WithProtoJSON(), "grpc": connect.WithGRPC()}
 }
 
-// order is a PlaceOrderRequest from the test customer to restaurant.
+// order is a PlaceOrderRequest to restaurant.
 func order(restaurant string, lines ...*ordersv1.PlaceOrderItem) *ordersv1.PlaceOrderRequest {
-	return &ordersv1.PlaceOrderRequest{CustomerId: customerID, RestaurantId: restaurant, Items: lines}
+	return &ordersv1.PlaceOrderRequest{RestaurantId: restaurant, Items: lines}
 }
 
 // line is one order line: a menu item and how many.
@@ -60,9 +73,9 @@ func TestOrdersAPI(t *testing.T) {
 	pool := testdb.Start(t)
 	testdb.Seed(t, pool)
 
-	mux := http.NewServeMux()
-	ordershttp.Register(mux, orders.New(pool, catalog.New(pool)))
-	srv := startServer(t, mux)
+	svc := orders.New(pool, catalog.New(pool))
+	srv := startServer(t, as(customerID, svc))
+	otherSrv := startServer(t, as(otherCustomer, svc))
 
 	for name, opt := range protocols() {
 		client := ordersv1connect.NewOrderServiceClient(srv.Client(), srv.URL, opt)
@@ -124,6 +137,10 @@ func TestOrdersAPI(t *testing.T) {
 				if !proto.Equal(got, placed) {
 					t.Errorf("read back %v, want the placed order %v", got, placed)
 				}
+
+				other := ordersv1connect.NewOrderServiceClient(otherSrv.Client(), otherSrv.URL, opt)
+				_, err = other.GetOrder(t.Context(), connect.NewRequest(&ordersv1.GetOrderRequest{OrderId: placed.GetId()}))
+				wantCode(t, err, connect.CodeNotFound) // another customer can't tell that the order exists
 			})
 
 			t.Run("keeps the price paid after the menu price changes", func(t *testing.T) {
@@ -213,6 +230,24 @@ func TestOrdersAPI(t *testing.T) {
 			}
 		}
 	})
+}
+
+// TestNoCallerIsRefused checks that a method reached without the auth middleware fails, rather than acting for an
+// all-zero customer. No database is needed: it fails before the service runs.
+func TestNoCallerIsRefused(t *testing.T) {
+	mux := http.NewServeMux()
+	ordershttp.Register(mux, nil)
+	srv := startServer(t, mux)
+	client := ordersv1connect.NewOrderServiceClient(srv.Client(), srv.URL)
+	_, placeErr := client.PlaceOrder(t.Context(), connect.NewRequest(order(burgerID, line(fries, 1))))
+	_, getErr := client.GetOrder(t.Context(), connect.NewRequest(&ordersv1.GetOrderRequest{OrderId: unknownID}))
+	for _, err := range []error{placeErr, getErr} {
+		// The message tells a refusal from a crash on the nil service, which the client also sees as Internal.
+		var ce *connect.Error
+		if !errors.As(err, &ce) || ce.Code() != connect.CodeInternal || ce.Message() != "internal error" {
+			t.Errorf("err = %v, want Internal with the bare message", err)
+		}
+	}
 }
 
 func wantCode(t *testing.T, err error, want connect.Code) {

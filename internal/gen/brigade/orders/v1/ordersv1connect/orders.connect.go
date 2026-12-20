@@ -43,11 +43,13 @@ const (
 
 // OrderServiceClient is a client for the brigade.orders.v1.OrderService service.
 type OrderServiceClient interface {
-	// PlaceOrder prices the items from the catalog and saves the order in one transaction.
+	// PlaceOrder prices the items from the catalog and saves the order in one transaction. The order belongs to the
+	// customer whose token the call carries.
 	// INVALID_ARGUMENT if the request's shape is wrong, NOT_FOUND if no restaurant has the ID, and
 	// FAILED_PRECONDITION with an UnavailableItems detail if the restaurant can't sell some items.
 	PlaceOrder(context.Context, *connect.Request[v1.PlaceOrderRequest]) (*connect.Response[v1.PlaceOrderResponse], error)
-	// GetOrder returns an order with its lines. NOT_FOUND if no order has the ID.
+	// GetOrder returns one of the caller's orders with its lines. NOT_FOUND if no order has the ID, or if it is another
+	// customer's.
 	GetOrder(context.Context, *connect.Request[v1.GetOrderRequest]) (*connect.Response[v1.GetOrderResponse], error)
 }
 
@@ -96,11 +98,13 @@ func (c *orderServiceClient) GetOrder(ctx context.Context, req *connect.Request[
 
 // OrderServiceHandler is an implementation of the brigade.orders.v1.OrderService service.
 type OrderServiceHandler interface {
-	// PlaceOrder prices the items from the catalog and saves the order in one transaction.
+	// PlaceOrder prices the items from the catalog and saves the order in one transaction. The order belongs to the
+	// customer whose token the call carries.
 	// INVALID_ARGUMENT if the request's shape is wrong, NOT_FOUND if no restaurant has the ID, and
 	// FAILED_PRECONDITION with an UnavailableItems detail if the restaurant can't sell some items.
 	PlaceOrder(context.Context, *connect.Request[v1.PlaceOrderRequest]) (*connect.Response[v1.PlaceOrderResponse], error)
-	// GetOrder returns an order with its lines. NOT_FOUND if no order has the ID.
+	// GetOrder returns one of the caller's orders with its lines. NOT_FOUND if no order has the ID, or if it is another
+	// customer's.
 	GetOrder(context.Context, *connect.Request[v1.GetOrderRequest]) (*connect.Response[v1.GetOrderResponse], error)
 }
 

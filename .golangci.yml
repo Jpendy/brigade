@@ -54,6 +54,14 @@ linters:
               desc: verify tokens through internal/auth (ADR-0010 §2)
             - pkg: github.com/golang-jwt/jwt
               desc: verify tokens through internal/auth (ADR-0010 §2)
+        test-helpers-only-in-tests:
+          # ADR-0011: authtest signs tokens, so no service code may import it.
+          files:
+            - "$all"
+            - "!$test"
+          deny:
+            - pkg: github.com/Jpendy/brigade/internal/auth/authtest
+              desc: it signs tokens, and only tests use it (ADR-0011)
     forbidigo:
       # Type-aware, so aliased and dot imports count. Where each ban doesn't apply is in the exclusions below, one
       # rule per ban, matched on its msg: an exclusion names a linter, not a rule, so a path-only one would switch
@@ -79,6 +87,10 @@ linters:
         - pattern: ^fmt\.Print(f|ln)?$
           pkg: ^fmt$
           msg: log with slog and the request's context (ADR-0007)
+        # ADR-0011: a caller on the context is one whose token was verified, so only the auth middleware puts it there.
+        - pattern: ^auth\.WithCaller$
+          pkg: ^github\.com/Jpendy/brigade/internal/auth$
+          msg: only the auth middleware sets the caller (ADR-0011)
     sloglint:
       # ADR-0007: the request ID reaches a log line only through the context passed to it, so a plain slog.Info in
       # a handler silently drops it. Wherever a context is in scope (a handler's r counts), the call must use the
@@ -116,6 +128,11 @@ linters:
         linters:
           - forbidigo
         text: log with slog
+      # ADR-0011: the auth middleware, and tests of the code behind it.
+      - path: (^internal/httpmw/|_test\.go$)
+        linters:
+          - forbidigo
+        text: only the auth middleware
 
 formatters:
   # Types and linters (ADR-0001 §2).

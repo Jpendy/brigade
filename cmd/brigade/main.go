@@ -16,7 +16,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/reflect/protoregistry"
 
+	"github.com/Jpendy/brigade/internal/auth"
 	"github.com/Jpendy/brigade/internal/catalog"
 	"github.com/Jpendy/brigade/internal/catalog/cataloghttp"
 	"github.com/Jpendy/brigade/internal/config"
@@ -66,9 +68,14 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 	}
 	defer pool.Close()
 
+	verifier := auth.NewVerifier(ctx, cfg.AuthIssuer, cfg.AuthAudience, cfg.AuthJWKSURL)
+	handler, err := newHandler(logger, pool, verifier)
+	if err != nil {
+		return err
+	}
 	srv := &http.Server{
 		Addr:              net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)),
-		Handler:           newHandler(logger, pool),
+		Handler:           handler,
 		Protocols:         serverProtocols(),
 		ErrorLog:          slog.NewLogLogger(logger.Handler(), slog.LevelError), // net/http's own errors, as JSON too
 		ReadHeaderTimeout: 5 * time.Second,
@@ -102,12 +109,23 @@ func run(logger *slog.Logger, level *slog.LevelVar) error {
 
 // newHandler is the service's full HTTP surface: the health checks plus each domain's routes, behind the middleware.
 // main only wires: it builds each domain's service and passes it to its transport's Register (ADR-0003, ADR-0006).
-func newHandler(logger *slog.Logger, pool *pgxpool.Pool) http.Handler {
-	mux := newMux(pool)
+//
+// Domains register on api, which sits behind auth, so a new one can't miss it. Only the health checks are outside. It
+// fails if an API method has no auth decision (ADR-0011).
+func newHandler(logger *slog.Logger, pool *pgxpool.Pool, verifier *auth.Verifier) (http.Handler, error) {
+	// The generated code of every domain imported here is in the global registry.
+	policy, err := httpmw.NewAccessPolicy(protoregistry.GlobalFiles)
+	if err != nil {
+		return nil, err
+	}
+	api := http.NewServeMux()
 	cat := catalog.New(pool)
-	cataloghttp.Register(mux, cat)
-	ordershttp.Register(mux, orders.New(pool, cat))
-	return chain(logger, mux)
+	cataloghttp.Register(api, cat)
+	ordershttp.Register(api, orders.New(pool, cat))
+
+	mux := newMux(pool)
+	mux.Handle("/", httpmw.Auth(policy, verifier, api))
+	return chain(logger, mux), nil
 }
 
 // serverProtocols is HTTP/1.1, for curl and the health probes, plus HTTP/2 without TLS (h2c), which gRPC needs

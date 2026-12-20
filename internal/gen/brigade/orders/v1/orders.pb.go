@@ -9,6 +9,7 @@
 package ordersv1
 
 import (
+	_ "github.com/Jpendy/brigade/internal/gen/brigade/auth/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -26,8 +27,6 @@ const (
 
 type PlaceOrderRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A UUID. Comes from the client until auth (#22) takes it from the token.
-	CustomerId string `protobuf:"bytes,1,opt,name=customer_id,json=customerId,proto3" json:"customer_id,omitempty"`
 	// A UUID.
 	RestaurantId string `protobuf:"bytes,2,opt,name=restaurant_id,json=restaurantId,proto3" json:"restaurant_id,omitempty"`
 	// 1 to 50 lines.
@@ -64,13 +63,6 @@ func (x *PlaceOrderRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use PlaceOrderRequest.ProtoReflect.Descriptor instead.
 func (*PlaceOrderRequest) Descriptor() ([]byte, []int) {
 	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *PlaceOrderRequest) GetCustomerId() string {
-	if x != nil {
-		return x.CustomerId
-	}
-	return ""
 }
 
 func (x *PlaceOrderRequest) GetRestaurantId() string {
@@ -478,12 +470,10 @@ var File_brigade_orders_v1_orders_proto protoreflect.FileDescriptor
 
 const file_brigade_orders_v1_orders_proto_rawDesc = "" +
 	"\n" +
-	"\x1ebrigade/orders/v1/orders.proto\x12\x11brigade.orders.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x92\x01\n" +
-	"\x11PlaceOrderRequest\x12\x1f\n" +
-	"\vcustomer_id\x18\x01 \x01(\tR\n" +
-	"customerId\x12#\n" +
+	"\x1ebrigade/orders/v1/orders.proto\x12\x11brigade.orders.v1\x1a\x1abrigade/auth/v1/auth.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x84\x01\n" +
+	"\x11PlaceOrderRequest\x12#\n" +
 	"\rrestaurant_id\x18\x02 \x01(\tR\frestaurantId\x127\n" +
-	"\x05items\x18\x03 \x03(\v2!.brigade.orders.v1.PlaceOrderItemR\x05items\"N\n" +
+	"\x05items\x18\x03 \x03(\v2!.brigade.orders.v1.PlaceOrderItemR\x05itemsJ\x04\b\x01\x10\x02R\vcustomer_id\"N\n" +
 	"\x0ePlaceOrderItem\x12 \n" +
 	"\fmenu_item_id\x18\x01 \x01(\tR\n" +
 	"menuItemId\x12\x1a\n" +
@@ -510,11 +500,12 @@ const file_brigade_orders_v1_orders_proto_rawDesc = "" +
 	"\x10unit_price_cents\x18\x03 \x01(\x03R\x0eunitPriceCents\x12\x1a\n" +
 	"\bquantity\x18\x04 \x01(\x03R\bquantity\"6\n" +
 	"\x10UnavailableItems\x12\"\n" +
-	"\rmenu_item_ids\x18\x01 \x03(\tR\vmenuItemIds2\xc3\x01\n" +
-	"\fOrderService\x12Y\n" +
+	"\rmenu_item_ids\x18\x01 \x03(\tR\vmenuItemIds2\xd3\x01\n" +
+	"\fOrderService\x12b\n" +
 	"\n" +
-	"PlaceOrder\x12$.brigade.orders.v1.PlaceOrderRequest\x1a%.brigade.orders.v1.PlaceOrderResponse\x12X\n" +
-	"\bGetOrder\x12\".brigade.orders.v1.GetOrderRequest\x1a#.brigade.orders.v1.GetOrderResponse\"\x03\x90\x02\x01B\xcd\x01\n" +
+	"PlaceOrder\x12$.brigade.orders.v1.PlaceOrderRequest\x1a%.brigade.orders.v1.PlaceOrderResponse\"\a\x8a\xb5\x18\x03\x12\x01\x01\x12_\n" +
+	"\bGetOrder\x12\".brigade.orders.v1.GetOrderRequest\x1a#.brigade.orders.v1.GetOrderResponse\"\n" +
+	"\x8a\xb5\x18\x03\x12\x01\x01\x90\x02\x01B\xcd\x01\n" +
 	"\x15com.brigade.orders.v1B\vOrdersProtoP\x01ZAgithub.com/Jpendy/brigade/internal/gen/brigade/orders/v1;ordersv1\xa2\x02\x03BOX\xaa\x02\x11Brigade.Orders.V1\xca\x02\x11Brigade\\Orders\\V1\xe2\x02\x1dBrigade\\Orders\\V1\\GPBMetadata\xea\x02\x13Brigade::Orders::V1b\x06proto3"
 
 var (

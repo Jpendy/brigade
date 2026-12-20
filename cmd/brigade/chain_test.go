@@ -7,9 +7,15 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+
+	"github.com/Jpendy/brigade/internal/auth"
 	"github.com/Jpendy/brigade/internal/httpmw"
 )
 
@@ -56,6 +62,73 @@ func TestDefaultLoggerCarriesRequestID(t *testing.T) {
 	}
 	if id := rec.Header().Get(httpmw.HeaderRequestID); line["request_id"] != id {
 		t.Errorf("readiness line request_id = %v, want %s", line["request_id"], id)
+	}
+}
+
+// noLoginMethods is every API method anyone may call without logging in. Adding one here is a security decision, so this
+// file is on the guardrail flag's list (ADR-0011).
+func noLoginMethods() []string {
+	return []string{
+		"/brigade.catalog.v1.CatalogService/GetMenu",
+		"/brigade.catalog.v1.CatalogService/ListRestaurants",
+	}
+}
+
+// TestMethodAccess calls every API method without a token, through the handler main serves (ADR-0011). It fails if a
+// method has no auth decision, needs no login without being listed above, or is registered where auth doesn't cover it.
+// It needs no database: a refused call never reaches one, and the others may fail any other way than 401.
+// task lint runs it by name.
+func TestMethodAccess(t *testing.T) {
+	logger, buf := testLogging(t)
+	pool, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none?sslmode=disable")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	h, err := newHandler(logger, pool, auth.NewVerifier(t.Context(), "http://id.test", "api", "http://127.0.0.1:1"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var total int
+	var open []string
+	protoregistry.GlobalFiles.RangeFiles(func(f protoreflect.FileDescriptor) bool {
+		if !strings.HasPrefix(string(f.Package()), "brigade.") {
+			return true
+		}
+		for i := range f.Services().Len() {
+			s := f.Services().Get(i)
+			for j := range s.Methods().Len() {
+				total++
+				path := "/" + string(s.FullName()) + "/" + string(s.Methods().Get(j).Name())
+				buf.Reset()
+				req := httptest.NewRequest(http.MethodPost, path, strings.NewReader("{}"))
+				req.Header.Set("Content-Type", "application/json")
+				rec := httptest.NewRecorder()
+				h.ServeHTTP(rec, req)
+				if rec.Code != http.StatusUnauthorized {
+					open = append(open, path)
+				}
+				// The access log names the method, whether or not the call was let in.
+				if got := logLines(t, buf)["request"]["route"]; got != path {
+					t.Errorf("access log route = %v, want %s", got, path)
+				}
+			}
+		}
+		return true
+	})
+	slices.Sort(open)
+	if want := noLoginMethods(); !slices.Equal(open, want) {
+		t.Errorf("methods that answer without a token:\n%q\nwant:\n%q", open, want)
+	}
+	if total <= len(open) {
+		t.Errorf("%d methods, %d of them open: found no method that needs a login", total, len(open))
+	}
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/brigade.orders.v1.OrderService/Nope", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("unknown method: status = %d, want 404", rec.Code)
 	}
 }
 

@@ -63,11 +63,17 @@ func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams
 const getOrder = `-- name: GetOrder :one
 SELECT id, customer_id, restaurant_id, subtotal_cents, created_at
 FROM orders.orders
-WHERE id = $1
+WHERE id = $1 AND customer_id = $2
 `
 
-func (q *Queries) GetOrder(ctx context.Context, id uuid.UUID) (OrdersOrder, error) {
-	row := q.db.QueryRow(ctx, getOrder, id)
+type GetOrderParams struct {
+	ID         uuid.UUID
+	CustomerID uuid.UUID
+}
+
+// Another customer's order is no row, the same as a missing one.
+func (q *Queries) GetOrder(ctx context.Context, arg GetOrderParams) (OrdersOrder, error) {
+	row := q.db.QueryRow(ctx, getOrder, arg.ID, arg.CustomerID)
 	var i OrdersOrder
 	err := row.Scan(
 		&i.ID,

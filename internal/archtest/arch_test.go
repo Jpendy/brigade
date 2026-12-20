@@ -301,6 +301,8 @@ func importProblems(dir, d string) []string {
 				case isService && (genDomain(p) != "" || isPkgOrSub(p, "google.golang.org/protobuf") ||
 					isPkgOrSub(p, "connectrpc.com/connect") || isPkgOrSub(p, internalPath+"connecterr")):
 					problems = append(problems, fmt.Sprintf("%s:%d imports %s; the service never sees proto or Connect types, which belong in the transport (ADR-0008)", name, line, p))
+				case isService && isPkgOrSub(p, internalPath+"auth"):
+					problems = append(problems, fmt.Sprintf("%s:%d imports %s; the service takes the caller's ID as a parameter, which the transport passes in (ADR-0011)", name, line, p))
 				case !isService && genDomain(p) != "" && genDomain(p) != d:
 					problems = append(problems, fmt.Sprintf("%s:%d imports %s; a transport imports only its own domain's generated API (ADR-0008)", name, line, p))
 				case !isService:

@@ -9,6 +9,7 @@
 package catalogv1
 
 import (
+	_ "github.com/Jpendy/brigade/internal/gen/brigade/auth/v1"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -328,7 +329,7 @@ var File_brigade_catalog_v1_catalog_proto protoreflect.FileDescriptor
 
 const file_brigade_catalog_v1_catalog_proto_rawDesc = "" +
 	"\n" +
-	" brigade/catalog/v1/catalog.proto\x12\x12brigade.catalog.v1\"\x18\n" +
+	" brigade/catalog/v1/catalog.proto\x12\x12brigade.catalog.v1\x1a\x1abrigade/auth/v1/auth.proto\"\x18\n" +
 	"\x16ListRestaurantsRequest\"[\n" +
 	"\x17ListRestaurantsResponse\x12@\n" +
 	"\vrestaurants\x18\x01 \x03(\v2\x1e.brigade.catalog.v1.RestaurantR\vrestaurants\"5\n" +
@@ -348,10 +349,10 @@ const file_brigade_catalog_v1_catalog_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x1f\n" +
 	"\vprice_cents\x18\x04 \x01(\x03R\n" +
-	"priceCents2\xda\x01\n" +
-	"\x0eCatalogService\x12o\n" +
-	"\x0fListRestaurants\x12*.brigade.catalog.v1.ListRestaurantsRequest\x1a+.brigade.catalog.v1.ListRestaurantsResponse\"\x03\x90\x02\x01\x12W\n" +
-	"\aGetMenu\x12\".brigade.catalog.v1.GetMenuRequest\x1a#.brigade.catalog.v1.GetMenuResponse\"\x03\x90\x02\x01B\xd5\x01\n" +
+	"priceCents2\xe6\x01\n" +
+	"\x0eCatalogService\x12u\n" +
+	"\x0fListRestaurants\x12*.brigade.catalog.v1.ListRestaurantsRequest\x1a+.brigade.catalog.v1.ListRestaurantsResponse\"\t\x8a\xb5\x18\x02\b\x01\x90\x02\x01\x12]\n" +
+	"\aGetMenu\x12\".brigade.catalog.v1.GetMenuRequest\x1a#.brigade.catalog.v1.GetMenuResponse\"\t\x8a\xb5\x18\x02\b\x01\x90\x02\x01B\xd5\x01\n" +
 	"\x16com.brigade.catalog.v1B\fCatalogProtoP\x01ZCgithub.com/Jpendy/brigade/internal/gen/brigade/catalog/v1;catalogv1\xa2\x02\x03BCX\xaa\x02\x12Brigade.Catalog.V1\xca\x02\x12Brigade\\Catalog\\V1\xe2\x02\x1eBrigade\\Catalog\\V1\\GPBMetadata\xea\x02\x14Brigade::Catalog::V1b\x06proto3"
 
 var (

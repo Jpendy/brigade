@@ -43,6 +43,9 @@ tasks:
     desc: Lint the .proto files, check the generated Go is fresh, and check for breaking changes against main
     cmds:
       - task: hook:proto
+      # Every method has an auth decision, and only the pinned ones need no login (ADR-0011). Not in hook:proto: it reads
+      # the generated code, which is stale right after a .proto edit.
+      - go test -run '^TestMethodAccess$' ./cmd/brigade
       - task: lint:proto:breaking
 
   # The Claude hook's check for an edited .proto file: the offline proto checks. The breaking check needs the network,

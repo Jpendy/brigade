@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/Jpendy/brigade/internal/auth"
 	"github.com/Jpendy/brigade/internal/catalog"
 	"github.com/Jpendy/brigade/internal/connecterr"
 	ordersv1 "github.com/Jpendy/brigade/internal/gen/brigade/orders/v1"
@@ -28,17 +29,17 @@ const (
 	maxQuantity  = 99
 )
 
-// Register mounts the orders Connect service on mux. main builds s and calls this.
-func Register(mux *http.ServeMux, s *orders.Service) {
+// Register mounts the orders Connect service on mux. main builds service and calls this.
+func Register(mux *http.ServeMux, service *orders.Service) {
 	// A body over the cap is refused with RESOURCE_EXHAUSTED before it is decoded.
-	mux.Handle(ordersv1connect.NewOrderServiceHandler(&handler{s: s}, connect.WithReadMaxBytes(maxBodyBytes)))
+	mux.Handle(ordersv1connect.NewOrderServiceHandler(&handler{orders: service}, connect.WithReadMaxBytes(maxBodyBytes)))
 }
 
 // handler implements the generated OrderServiceHandler interface: it checks the request's shape, converts proto
 // messages to the service's types and back, and maps the service's errors to Connect codes in connectError.
 // Business rules live in the service.
 type handler struct {
-	s *orders.Service
+	orders *orders.Service
 }
 
 // The compiler checks that handler has every method of the proto service, with the right types.
@@ -47,68 +48,72 @@ var _ ordersv1connect.OrderServiceHandler = (*handler)(nil)
 func (h *handler) PlaceOrder(
 	ctx context.Context, req *connect.Request[ordersv1.PlaceOrderRequest],
 ) (*connect.Response[ordersv1.PlaceOrderResponse], error) {
-	in, err := toPlaceOrder(req.Msg)
+	caller, err := auth.CallerFrom(ctx)
+	if err != nil {
+		return nil, connecterr.Internal(ctx, err)
+	}
+	input, err := toPlaceOrder(caller.ID, req.Msg)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	o, err := h.s.Place(ctx, in)
+	order, err := h.orders.Place(ctx, input)
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
-	return connect.NewResponse(&ordersv1.PlaceOrderResponse{Order: toOrder(o)}), nil
+	return connect.NewResponse(&ordersv1.PlaceOrderResponse{Order: toOrder(order)}), nil
 }
 
 func (h *handler) GetOrder(
 	ctx context.Context, req *connect.Request[ordersv1.GetOrderRequest],
 ) (*connect.Response[ordersv1.GetOrderResponse], error) {
+	caller, err := auth.CallerFrom(ctx)
+	if err != nil {
+		return nil, connecterr.Internal(ctx, err)
+	}
 	id, err := uuid.Parse(req.Msg.GetOrderId())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid order_id"))
 	}
-	o, err := h.s.Get(ctx, id)
+	order, err := h.orders.Get(ctx, caller.ID, id)
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
-	return connect.NewResponse(&ordersv1.GetOrderResponse{Order: toOrder(o)}), nil
+	return connect.NewResponse(&ordersv1.GetOrderResponse{Order: toOrder(order)}), nil
 }
 
-// toPlaceOrder checks the request's shape and converts it to the service's input type. Whether the restaurant can
-// sell the items is the service's call.
-func toPlaceOrder(req *ordersv1.PlaceOrderRequest) (orders.PlaceOrder, error) {
-	customer, err := requiredID("customer_id", req.GetCustomerId())
-	if err != nil {
-		return orders.PlaceOrder{}, err
-	}
+// toPlaceOrder checks the request's shape and converts it to the service's input type, for the customer
+// the access token names. Whether the restaurant can sell the items is the service's call.
+func toPlaceOrder(customer uuid.UUID, req *ordersv1.PlaceOrderRequest) (orders.PlaceOrder, error) {
 	restaurant, err := requiredID("restaurant_id", req.GetRestaurantId())
 	if err != nil {
 		return orders.PlaceOrder{}, err
 	}
-	switch n := len(req.GetItems()); {
-	case n == 0:
+	switch count := len(req.GetItems()); {
+	case count == 0:
 		return orders.PlaceOrder{}, errors.New("items must not be empty")
-	case n > maxLines:
+	case count > maxLines:
 		return orders.PlaceOrder{}, errors.New("too many items")
 	}
-	in := orders.PlaceOrder{CustomerID: customer, RestaurantID: restaurant, Items: make([]orders.PlaceItem, 0, len(req.GetItems()))}
-	for _, it := range req.GetItems() {
-		id, err := requiredID("menu_item_id", it.GetMenuItemId())
+	input := orders.PlaceOrder{CustomerID: customer, RestaurantID: restaurant, Items: make([]orders.PlaceItem, 0, len(req.GetItems()))}
+	for _, item := range req.GetItems() {
+		id, err := requiredID("menu_item_id", item.GetMenuItemId())
 		if err != nil {
 			return orders.PlaceOrder{}, err
 		}
-		if q := it.GetQuantity(); q < 1 || q > maxQuantity {
+		if quantity := item.GetQuantity(); quantity < 1 || quantity > maxQuantity {
 			return orders.PlaceOrder{}, fmt.Errorf("quantity must be between 1 and %d", maxQuantity)
 		}
-		in.Items = append(in.Items, orders.PlaceItem{MenuItemID: id, Quantity: it.GetQuantity()})
+		input.Items = append(input.Items, orders.PlaceItem{MenuItemID: id, Quantity: item.GetQuantity()})
 	}
-	return in, nil
+	return input, nil
 }
 
 // requiredID parses a UUID field. Empty and all-zero both count as missing.
-func requiredID(field, s string) (uuid.UUID, error) {
-	if s == "" {
+func requiredID(field, value string) (uuid.UUID, error) {
+	if value == "" {
 		return uuid.Nil, fmt.Errorf("%s is required", field)
 	}
-	id, err := uuid.Parse(s)
+	id, err := uuid.Parse(value)
 	switch {
 	case err != nil:
 		return uuid.Nil, fmt.Errorf("invalid %s", field)
@@ -118,18 +123,18 @@ func requiredID(field, s string) (uuid.UUID, error) {
 	return id, nil
 }
 
-func toOrder(o orders.Order) *ordersv1.Order {
+func toOrder(order orders.Order) *ordersv1.Order {
 	out := &ordersv1.Order{
-		Id:            o.ID.String(),
-		CustomerId:    o.CustomerID.String(),
-		RestaurantId:  o.RestaurantID.String(),
-		SubtotalCents: o.SubtotalCents,
-		CreatedAt:     timestamppb.New(o.CreatedAt),
-		Items:         make([]*ordersv1.OrderLine, 0, len(o.Items)),
+		Id:            order.ID.String(),
+		CustomerId:    order.CustomerID.String(),
+		RestaurantId:  order.RestaurantID.String(),
+		SubtotalCents: order.SubtotalCents,
+		CreatedAt:     timestamppb.New(order.CreatedAt),
+		Items:         make([]*ordersv1.OrderLine, 0, len(order.Items)),
 	}
-	for _, l := range o.Items {
+	for _, line := range order.Items {
 		out.Items = append(out.Items, &ordersv1.OrderLine{
-			MenuItemId: l.MenuItemID.String(), Name: l.Name, UnitPriceCents: l.UnitPriceCents, Quantity: l.Quantity,
+			MenuItemId: line.MenuItemID.String(), Name: line.Name, UnitPriceCents: line.UnitPriceCents, Quantity: line.Quantity,
 		})
 	}
 	return out

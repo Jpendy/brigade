@@ -1,0 +1,28 @@
+// The auth decision every API method carries (ADR-0011): who may call it.
+syntax = "proto3";
+
+package brigade.auth.v1;
+
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.MethodOptions {
+  // Every method of every service sets this. The core doesn't start if one doesn't, and task lint fails.
+  Access access = 50001;
+}
+
+// Access says who may call a method. Exactly one of the two fields is set.
+message Access {
+  // Anyone may call the method, without a token. A token sent anyway is ignored.
+  bool no_login = 1;
+  // A caller needs a valid access token with at least one of these roles. A role never grants access to particular
+  // data: the domain's service checks that (ADR-0010).
+  repeated Role roles = 2;
+}
+
+// Role is a kind of user, named as in Keycloak's realm (keycloak/brigade-realm.json).
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_CUSTOMER = 1;
+  ROLE_RESTAURANT = 2;
+  ROLE_COURIER = 3;
+}

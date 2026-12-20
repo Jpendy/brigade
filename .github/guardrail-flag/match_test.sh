@@ -37,6 +37,7 @@ cmd/brigade/testdata/lintbans/allowed.go
 internal/testdb/schema_test.go
 internal/testdb/testdata/schema_breaks.sql
 internal/auth/keycloak_test.go
+internal/httpmw/auth_test.go
 renovate.json
 renovate.json5
 .github/renovate.json
@@ -93,6 +94,7 @@ cmd/brigade/testdata/lintbans/allowed.go
 internal/testdb/schema_test.go
 internal/testdb/testdata/schema_breaks.sql
 internal/auth/keycloak_test.go
+internal/httpmw/auth_test.go
 renovate.json
 renovate.json5
 .github/renovate.json

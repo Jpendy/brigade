@@ -9,33 +9,26 @@ import (
 
 	ordersv1 "github.com/Jpendy/brigade/internal/gen/brigade/orders/v1"
 	"github.com/Jpendy/brigade/internal/gen/brigade/orders/v1/ordersv1connect"
-	"github.com/Jpendy/brigade/internal/orders/ordershttp"
 )
 
 // TestPlaceOrderShape covers InvalidArgument: request shape and limits, checked before the service runs, so no
 // database is needed (ADR-0001: test at the lowest level that can catch it).
 func TestPlaceOrderShape(t *testing.T) {
-	mux := http.NewServeMux()
-	ordershttp.Register(mux, nil) // a shape error returns before the service is used
-	srv := startServer(t, mux)
+	srv := startServer(t, as(customerID, nil)) // a shape error returns before the service is used
 
 	tooMany := make([]*ordersv1.PlaceOrderItem, 51)
 	for i := range tooMany {
 		tooMany[i] = line(fries, 1)
 	}
-	noCustomer := order(burgerID, line(fries, 1))
-	noCustomer.CustomerId = ""
 	noRestaurant := order("", line(fries, 1))
-	badCustomer := order(burgerID, line(fries, 1))
-	badCustomer.CustomerId = "not-a-uuid"
 
 	tests := []struct {
 		name string
 		req  *ordersv1.PlaceOrderRequest
 	}{
-		{"missing customer", noCustomer},
-		{"malformed customer", badCustomer},
 		{"missing restaurant", noRestaurant},
+		// Nearly valid on purpose: "not-a-uuid" parses to the all-zero ID, which the next check would reject anyway.
+		{"malformed restaurant", order("01938a10-0000-7000-8000-00000000000z", line(fries, 1))},
 		{"no items", order(burgerID)},
 		{"too many lines", order(burgerID, tooMany...)},
 		{"all-zero menu item id", order(burgerID, line("00000000-0000-0000-0000-000000000000", 1))},
@@ -66,13 +59,13 @@ func TestPlaceOrderShape(t *testing.T) {
 		return res.StatusCode
 	}
 	t.Run("malformed JSON is 400", func(t *testing.T) {
-		if code := post(t, `{"customer_id":`); code != http.StatusBadRequest {
+		if code := post(t, `{"restaurant_id":`); code != http.StatusBadRequest {
 			t.Errorf("status = %d, want 400", code)
 		}
 	})
 	t.Run("body over the size cap is refused", func(t *testing.T) {
 		// A valid order padded with JSON whitespace past the 64 KiB cap: only the body limit can reject it.
-		body := `{"customer_id":"` + customerID + `","restaurant_id":"` + burgerID +
+		body := `{"restaurant_id":"` + burgerID +
 			`","items":[{"menu_item_id":"` + fries + `","quantity":1}]` + strings.Repeat(" ", 64<<10) + `}`
 		// Connect sends RESOURCE_EXHAUSTED as HTTP 429.
 		if code := post(t, body); code != http.StatusTooManyRequests {

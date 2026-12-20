@@ -8,7 +8,7 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 ## ADR-0001: How we build
 - **The tier table: who writes each tier and how deeply the owner reviews it** (§1, kept by ADR-0005 §1). Review and the owner: no reasonable automated check.
 - **Every ADR rule has a check or an entry here, and every check we write has a self-test** (§2). Review: the brigade-review guardrail and test lenses, and the brigade-audit `guardrails` matrix. #41 adds a CI check for the first half.
-- **Skipping tests with `go test -skip` or `-run` in the Taskfile or CI** (§2). Review: the guardrail flag marks any change to those files. archtest checks only `Skip` calls in test files. One `-skip` is deliberate: the Claude hook's `test:arch` leaves out archtest's self-tests (`*Fixture*`) unless archtest itself was edited, and CI runs them.
+- **Skipping tests with `go test -skip` or `-run` in the Taskfile or CI** (§2). Review: the guardrail flag marks any change to those files. archtest checks only `Skip` calls in test files. One `-skip` is deliberate: the Claude hook's `test:arch` leaves out archtest's self-tests (`*Fixture*`) unless archtest itself was edited, and CI runs them. One `-run` is too: `lint:proto` runs only `TestMethodAccess` (ADR-0011), and `task test` runs it again with everything else.
 - **The guardrail-change and api-change flags' trigger and wiring have no committed self-test** (§2). Their scripts do: the matcher, the api-change comment text, and the label and comment calls against a stub `gh` (`.github/guardrail-flag/match_test.sh`, `api_diff_test.sh`, `flag_test.sh`). But the workflow runs only from `main`'s copy (`pull_request_target`), so no fixture PR can exercise the workflow itself in CI. To be break-tested by hand with throwaway PRs after merge (guardrail-change result posted on #36, api-change on #61). Review: the brigade-review guardrails lens.
 - **The production layer: SLOs, alerts, canary deploys, feature flags and rollback** (§2). Not built yet, arrives with the deploy phase (`docs/roadmap.md`).
 - **Mutation testing** (§2). Not built yet, arrives in P2 with the ledger (`docs/roadmap.md`).
@@ -47,7 +47,7 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Cross-cutting HTTP concerns live in middleware, not handlers** (§1). Review: a handler that sets its own request ID or recovers its own panics compiles fine.
 - **A shared helper that logs during a request takes the request or its context** (§3). Review: sloglint sees only calls where a context is already in scope.
 - **Logs go through the logger `main` sets up, with the request ID** (§3). `TestDefaultLoggerCarriesRequestID` checks `main`'s setup; a package that builds its own logger (`slog.New`) is review, since nothing bans it.
-- **The env ban's exclusion lifts only the env ban** (§4). Review: its folders (`internal/config`, `tools/`, `internal/testdb/`, test files) hold no lint fixture, so widening it to all of forbidigo fails nothing. The guardrail flag marks any change to `.golangci.yml`.
+- **The env ban's and the `auth.WithCaller` ban's exclusions lift only their own ban** (§4). Review: their folders (`internal/config`, `tools/`, `internal/testdb/`, `internal/httpmw/`, test files) hold no lint fixture, so widening one to all of forbidigo fails nothing. The guardrail flag marks any change to `.golangci.yml`.
 
 ## ADR-0008: The API contract
 - **Money is `int64` cents, which proto's JSON format writes as a string** (§2, amending ADR-0002 §4). Review: no check reads the JSON format.
@@ -57,7 +57,7 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Each transport maps the service's errors in one `connectError` that ends in `connecterr.Internal`; shape errors are `INVALID_ARGUMENT` where they are checked** (§4). Review. The tests check that a database failure reaches the client as a bare "internal error".
 - **Only a domain's transport imports its generated package** (§3). archtest checks services and other domains' transports. Shared packages and `cmd/` are review: tests in `cmd/brigade` import the generated clients as callers, which is allowed.
 - **The compiler catches a proto method with no handler** (§5) only while the handler doesn't embed the generated `Unimplemented…Handler`, which would answer `UNIMPLEMENTED` at runtime instead. Review: nothing bans the embed yet.
-- **`buf breaking` compares against main's tip** (§5). Its skip path (main has no `proto/`) ran in #25's PR; the comparison itself first runs in the next PR that touches `proto/`, and gets a break test by hand there (a renamed field must fail it). The stale-code check was break-tested by hand in #25 (an edited `.proto` comment failed it).
+- **`buf breaking` compares against main's tip** (§5). Third-party tool, no committed self-test: break-tested by hand in #84's PR, where a renamed field, an unreserved deletion and a deletion with no exception each failed it. The stale-code check was break-tested by hand in #25 (an edited `.proto` comment failed it).
 
 ## ADR-0009: Supply chain
 - **The repo settings: secret scanning, push protection, Dependabot alerts and SHA pinning** (§1, §4). Settings, not files, so no PR shows a change to them; read them with the commands in Layers above. Review: the brigade-audit `guardrails` matrix.
@@ -66,10 +66,16 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Renovate's config does what §2 says: the groups, the cooldown, Go with no schedule, `go.mod`'s `go` line left alone, and digest pins kept.** `task lint` checks only that it parses (`jq empty`); Renovate checks the rest on each run and reports errors in an issue. Once #26 merges, its Dependency Dashboard is checked by hand against the expected list, with the result posted on #26. Nothing tests the grouping or that alert fixes skip the schedule. Review: the guardrail flag marks any change to the config.
 
 ## ADR-0010: Identity provider
-- **Services verify the caller's token, and orders take the customer ID from it** (§2, §3). Not built yet: #84.
-- **A role never grants access to a particular restaurant or order; the domain's service checks that** (§4). Review: no reasonable automated check. #84 adds an auth decision for every method.
+- **A role never grants access to a particular restaurant or order; the domain's service checks that** (§4). Review: no reasonable automated check.
 - **Brigade stores no accounts or passwords** (§1). Review: no reasonable automated check.
 - **The realm file is for local use and tests only** (§5). Review. Nothing deploys Keycloak yet; the deploy phase needs its own realm.
+
+## ADR-0011: Auth decisions
+- **Only the health checks are outside auth** (§2). Review: `TestMethodAccess` sees proto methods, not a plain route on the outer mux, and `http.ServeMux` can't list its routes.
+- **The service checks who owns the data, and another caller's data is `NOT_FOUND`** (§3). Review: no check knows which data has an owner. The orders and integration tests cover `GetOrder`.
+- **The roles a method allows are the right ones** (§1). Review: `TestMethodAccess` pins only the methods that need no login. A changed role shows in the `.proto` diff.
+- **The realm, `auth.Role` and the proto enum name the same roles** (Consequences). The Keycloak test checks the realm against `auth.Role`, and startup checks the proto roles in use.
+- **`v1` gets a breaking edit only with the owner's approval and while it has no clients, and the next PR removes the `buf.yaml` exception** (§4). Review: the guardrail flag marks any change to `buf.yaml`. Open now: the exception for `orders.proto` (#84).
 
 ## Docs site (#23; the rules are in the brigade-review rules lens)
 Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses

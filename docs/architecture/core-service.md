@@ -13,6 +13,8 @@ the [components](components.md) page.
        response and put on every log line written for the request.
     2. **Access log:** one line per request with the method, route, status, duration and request ID.
     3. **Recovery:** a panic becomes a 500, and its stack is logged.
+- **Auth around the whole API** ([ADR-0011](../adr/0011-auth-decisions.md)), inside that chain. Each method's `.proto`
+  entry says which roles may call it, or that it needs no login. See [calling the API](flows/call-the-api.md).
 - **HTTP/1.1 and h2c.** HTTP/2 without TLS is for gRPC; HTTP/1.1 keeps curl and the probes working. The gateway in
   front will serve TLS.
 - **Structured logs:** JSON on stdout, one object per line, with `request_id` on every line written for a request.
@@ -45,4 +47,12 @@ Then call a method with JSON over HTTP:
 ```sh
 curl -s -X POST http://127.0.0.1:8080/brigade.catalog.v1.CatalogService/ListRestaurants \
   -H 'Content-Type: application/json' -d '{}'
+```
+
+The orders methods need a customer's token, which `task token` prints:
+
+```sh
+curl -s -X POST http://127.0.0.1:8080/brigade.orders.v1.OrderService/PlaceOrder \
+  -H 'Content-Type: application/json' -H "Authorization: Bearer $(task token)" \
+  -d '{"restaurant_id":"01938a10-0000-7000-8000-000000000001","items":[{"menu_item_id":"01938a10-0000-7000-8000-000000000102","quantity":1}]}'
 ```
