@@ -52,9 +52,9 @@ func AccessLog(log *slog.Logger, next http.Handler) http.Handler {
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
-		// r.Pattern is the route the mux matched, such as "GET /readyz" or a Connect service's prefix
-		// ("/brigade.orders.v1.OrderService/"): few distinct values, unlike the path,
-		// so metrics can group by it later. ServeMux sets it on this same request. Empty when no route matched.
+		// r.Pattern is the route the mux matched, such as "GET /readyz", or the API method, which Auth sets
+		// ("/brigade.orders.v1.OrderService/GetOrder"): few distinct values, unlike the path, so metrics can group by
+		// it later. ServeMux sets it on this same request. "/" when no route or method matched.
 		log.InfoContext(r.Context(), "request",
 			"method", r.Method,
 			"route", r.Pattern,

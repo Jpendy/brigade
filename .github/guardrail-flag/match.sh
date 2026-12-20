@@ -46,6 +46,8 @@ paths=(
   # ADR-0010's login rules, checked against a real Keycloak: what access tokens carry and how long they last, PKCE, no
   # password login on the web client, and the role a sign-up gets.
   internal/auth/keycloak_test.go
+  # ADR-0011's test that a method without a valid auth decision is refused.
+  internal/httpmw/auth_test.go
   # Renovate's config (ADR-0009): its cooldown, grouping and digest pinning are supply-chain controls. Every file
   # name Renovate reads, since it takes the first it finds.
   renovate.json

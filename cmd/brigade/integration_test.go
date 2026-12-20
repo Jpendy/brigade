@@ -2,14 +2,18 @@ package main
 
 import (
 	"errors"
+	"log"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect"
 
+	"github.com/Jpendy/brigade/internal/auth"
+	"github.com/Jpendy/brigade/internal/auth/authtest"
 	catalogv1 "github.com/Jpendy/brigade/internal/gen/brigade/catalog/v1"
 	"github.com/Jpendy/brigade/internal/gen/brigade/catalog/v1/catalogv1connect"
 	ordersv1 "github.com/Jpendy/brigade/internal/gen/brigade/orders/v1"
@@ -23,8 +27,15 @@ import (
 // gRPC's included, goes through the middleware (ADR-0007, ADR-0008).
 func TestServiceAgainstPostgres(t *testing.T) {
 	pool := testdb.Start(t)
-	srv := httptest.NewUnstartedServer(newHandler(slog.New(slog.DiscardHandler), pool))
+	testdb.Seed(t, pool)
+	kc := authtest.Start(t)
+	h, err := newHandler(slog.New(slog.DiscardHandler), pool, auth.NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, kc.URL))
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewUnstartedServer(h)
 	srv.Config.Protocols = serverProtocols()
+	srv.Config.ErrorLog = log.New(failOnWrite{t}, "", 0)
 	srv.Start()
 	t.Cleanup(srv.Close)
 
@@ -52,11 +63,11 @@ func TestServiceAgainstPostgres(t *testing.T) {
 		}
 	})
 
-	t.Run("gRPC over h2c reaches both domains through the middleware", func(t *testing.T) {
-		h2c := new(http.Protocols)
-		h2c.SetUnencryptedHTTP2(true)
-		client := &http.Client{Transport: &http.Transport{Protocols: h2c}}
+	h2c := new(http.Protocols)
+	h2c.SetUnencryptedHTTP2(true)
+	client := &http.Client{Transport: &http.Transport{Protocols: h2c}}
 
+	t.Run("gRPC over h2c reaches both domains through the middleware", func(t *testing.T) {
 		res, err := catalogv1connect.NewCatalogServiceClient(client, srv.URL, connect.WithGRPC()).
 			ListRestaurants(t.Context(), connect.NewRequest(&catalogv1.ListRestaurantsRequest{}))
 		if err != nil {
@@ -68,10 +79,83 @@ func TestServiceAgainstPostgres(t *testing.T) {
 
 		// InvalidArgument comes from the orders handler; an unregistered service would be Unimplemented.
 		_, err = ordersv1connect.NewOrderServiceClient(client, srv.URL, connect.WithGRPC()).
-			GetOrder(t.Context(), connect.NewRequest(&ordersv1.GetOrderRequest{OrderId: "not-a-uuid"}))
-		var ce *connect.Error
-		if !errors.As(err, &ce) || ce.Code() != connect.CodeInvalidArgument {
-			t.Errorf("err = %v, want InvalidArgument", err)
-		}
+			GetOrder(t.Context(), withToken(kc.Token(t, nil), &ordersv1.GetOrderRequest{OrderId: "not-a-uuid"}))
+		wantCode(t, err, connect.CodeInvalidArgument)
 	})
+
+	// Who may call what (ADR-0011), over both protocols callers use.
+	for name, opt := range map[string]connect.ClientOption{"json": connect.WithProtoJSON(), "grpc": connect.WithGRPC()} {
+		t.Run("auth over "+name, func(t *testing.T) {
+			catalog := catalogv1connect.NewCatalogServiceClient(client, srv.URL, opt)
+			orders := ordersv1connect.NewOrderServiceClient(client, srv.URL, opt)
+			order := &ordersv1.PlaceOrderRequest{
+				RestaurantId: "01938a10-0000-7000-8000-000000000001", // from seed/dev.sql
+				Items:        []*ordersv1.PlaceOrderItem{{MenuItemId: "01938a10-0000-7000-8000-000000000102", Quantity: 1}},
+			}
+
+			if _, err := catalog.ListRestaurants(t.Context(), connect.NewRequest(&catalogv1.ListRestaurantsRequest{})); err != nil {
+				t.Errorf("the catalog without a token: %v", err)
+			}
+
+			valid := kc.Token(t, nil)
+			// A courier's claims under the customer token's signature.
+			tampered := strings.Split(valid, ".")
+			tampered[1] = strings.Split(kc.Token(t, map[string]any{"roles": []string{"customer", "courier"}}), ".")[1]
+			for _, tt := range []struct {
+				name, token string
+				want        connect.Code
+			}{
+				{"no token", "", connect.CodeUnauthenticated},
+				{"expired", kc.Token(t, map[string]any{"exp": time.Now().Add(-time.Second).Unix()}), connect.CodeUnauthenticated},
+				{"tampered", strings.Join(tampered, "."), connect.CodeUnauthenticated},
+				{"wrong role", kc.Token(t, map[string]any{"roles": []string{"courier"}}), connect.CodePermissionDenied},
+			} {
+				t.Run(tt.name, func(t *testing.T) {
+					_, err := orders.PlaceOrder(t.Context(), withToken(tt.token, order))
+					wantCode(t, err, tt.want)
+				})
+			}
+
+			placed, err := orders.PlaceOrder(t.Context(), withToken(valid, order))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := placed.Msg.GetOrder().GetCustomerId(); got != authtest.Subject {
+				t.Errorf("the order's customer = %s, want the token's, %s", got, authtest.Subject)
+			}
+			get := &ordersv1.GetOrderRequest{OrderId: placed.Msg.GetOrder().GetId()}
+			if _, err := orders.GetOrder(t.Context(), withToken(valid, get)); err != nil {
+				t.Errorf("the customer's own order: %v", err)
+			}
+			other := kc.Token(t, map[string]any{"sub": "01938a10-0000-7000-8000-000000001009"})
+			_, err = orders.GetOrder(t.Context(), withToken(other, get))
+			wantCode(t, err, connect.CodeNotFound)
+		})
+	}
+}
+
+// failOnWrite is the server's error log. Nothing these tests do is a server error, a refused caller included, so a line
+// here fails the test: main logs each one at ERROR.
+type failOnWrite struct{ t *testing.T }
+
+func (f failOnWrite) Write(p []byte) (int, error) {
+	f.t.Errorf("the server logged an error: %s", p)
+	return len(p), nil
+}
+
+// withToken is a request that carries token, if there is one.
+func withToken[T any](token string, msg *T) *connect.Request[T] {
+	req := connect.NewRequest(msg)
+	if token != "" {
+		req.Header().Set("Authorization", "Bearer "+token)
+	}
+	return req
+}
+
+func wantCode(t *testing.T, err error, want connect.Code) {
+	t.Helper()
+	var ce *connect.Error
+	if !errors.As(err, &ce) || ce.Code() != want {
+		t.Errorf("err = %v, want code %v", err, want)
+	}
 }

@@ -4,7 +4,7 @@ OpenID Connect's authorization code flow with PKCE. The password only ever goes 
 service verifies the token without calling Keycloak on each request
 ([ADR-0010](../../adr/0010-identity-provider.md)).
 
-The verifier exists; putting it in front of the API's methods is the next step (#84). There is no web app yet: locally,
+What the core does with the token is in [calling the API](call-the-api.md). There is no web app yet: locally,
 `task token` gets a token directly.
 
 ```mermaid

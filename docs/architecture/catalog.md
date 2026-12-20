@@ -8,10 +8,10 @@ What customers can browse and buy: restaurants and their menus. It owns the `cat
 `brigade.catalog.v1.CatalogService`, served by `cataloghttp`. Defined in `proto/brigade/catalog/v1/catalog.proto` and served over gRPC and JSON
 ([ADR-0008](../adr/0008-api-contract.md)). Both methods only read, so Connect clients may call them with GET.
 
-| Method | Returns |
-|---|---|
-| `ListRestaurants` | Every restaurant |
-| `GetMenu` | The restaurant and the items it sells now; `NOT_FOUND` if there's no such restaurant |
+| Method | Who may call it | Returns |
+|---|---|---|
+| `ListRestaurants` | Anyone, no login | Every restaurant |
+| `GetMenu` | Anyone, no login | The restaurant and the items it sells now; `NOT_FOUND` if there's no such restaurant |
 
 ## Service API (`catalog.Service`)
 

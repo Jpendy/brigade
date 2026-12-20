@@ -3,23 +3,34 @@ syntax = "proto3";
 
 package brigade.orders.v1;
 
+import "brigade/auth/v1/auth.proto";
 import "google/protobuf/timestamp.proto";
 
 // OrderService places and reads orders.
 service OrderService {
-  // PlaceOrder prices the items from the catalog and saves the order in one transaction.
+  // PlaceOrder prices the items from the catalog and saves the order in one transaction. The order belongs to the
+  // customer whose token the call carries.
   // INVALID_ARGUMENT if the request's shape is wrong, NOT_FOUND if no restaurant has the ID, and
   // FAILED_PRECONDITION with an UnavailableItems detail if the restaurant can't sell some items.
-  rpc PlaceOrder(PlaceOrderRequest) returns (PlaceOrderResponse);
-  // GetOrder returns an order with its lines. NOT_FOUND if no order has the ID.
+  rpc PlaceOrder(PlaceOrderRequest) returns (PlaceOrderResponse) {
+    option (brigade.auth.v1.access) = {
+      roles: [ROLE_CUSTOMER]
+    };
+  }
+  // GetOrder returns one of the caller's orders with its lines. NOT_FOUND if no order has the ID, or if it is another
+  // customer's.
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse) {
+    option (brigade.auth.v1.access) = {
+      roles: [ROLE_CUSTOMER]
+    };
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 }
 
 message PlaceOrderRequest {
-  // A UUID. Comes from the client until auth (#22) takes it from the token.
-  string customer_id = 1;
+  // Was customer_id: the customer comes from the access token (ADR-0011).
+  reserved 1;
+  reserved "customer_id";
   // A UUID.
   string restaurant_id = 2;
   // 1 to 50 lines.

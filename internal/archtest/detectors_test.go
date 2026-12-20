@@ -63,6 +63,7 @@ func TestImportProblemsFlagsFixtures(t *testing.T) {
 		"service.go:12 imports connectrpc.com/connect; the service never sees proto",
 		"service.go:13 imports google.golang.org/protobuf/types/known/timestamppb; the service never sees proto",
 		"service.go:14 imports github.com/Jpendy/brigade/internal/connecterr; the service never sees proto",
+		"service.go:15 imports github.com/Jpendy/brigade/internal/auth; the service takes the caller's ID",
 		"badimportshttp/handler.go:6 imports github.com/jackc/pgx/v5",
 		"badimportshttp/handler.go:8 imports github.com/Jpendy/brigade/pkg/dbx; from this module",
 		"badimportshttp/handler.go:10 dot-imports",
@@ -226,6 +227,9 @@ func TestLintFlagsFixture(t *testing.T) {
 		// ADR-0010 §2: only internal/auth verifies tokens.
 		"import 'github.com/coreos/go-oidc/v3/oidc' is not allowed from list 'tokens-only-in-auth'",
 		"import 'github.com/go-jose/go-jose/v4/jwt' is not allowed from list 'tokens-only-in-auth'",
+		// ADR-0011: only tests sign tokens, and only the auth middleware sets the caller.
+		"import 'github.com/Jpendy/brigade/internal/auth/authtest' is not allowed from list 'test-helpers-only-in-tests'",
+		"use of `auth.WithCaller` forbidden",
 		// ADR-0007: no fresh contexts, no environment reads outside internal/config, slog only, with the context.
 		"use of `context.Background` forbidden", "use of `context.TODO` forbidden",
 		"use of `os.Getenv` forbidden", "use of `os.LookupEnv` forbidden", "use of `os.Environ` forbidden",

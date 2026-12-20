@@ -1,6 +1,6 @@
 # ADR-0008: The core's API contract is protobuf, served with Connect
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-0011
 - **Date:** 2026-12-17
 - **Deciders:** Jake (owner), with Claude
 

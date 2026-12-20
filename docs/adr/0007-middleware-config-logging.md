@@ -1,6 +1,6 @@
 # ADR-0007: Cross-cutting HTTP concerns in middleware, typed config, and structured logs
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by ADR-0011
 - **Date:** 2026-12-17
 - **Deciders:** Jake (owner), with Claude
 

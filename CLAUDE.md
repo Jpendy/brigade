@@ -26,6 +26,7 @@ ADRs live in `docs/adr/` and are the source of truth for how we work and why. Re
 - **ADR-0008, API contract:** the core's API is protobuf in `proto/`, served by Connect handlers (gRPC and JSON), with buf lint, breaking and stale-code checks.
 - **ADR-0009, supply chain:** govulncheck in `task lint`, Renovate update PRs (grouped, with a cooldown), the security repo settings, and the lighter review for weekly dependency PRs.
 - **ADR-0010, identity provider:** Keycloak owns login and tokens, `internal/auth` verifies them, and roles never grant access to particular data.
+- **ADR-0011, auth decisions:** every proto method says who may call it, `httpmw.Auth` enforces that around the whole API, and services take the owner's ID as a parameter.
 
 ## Proposed, not yet confirmed
 - **Languages:** Go for the outposts, and a TypeScript BFF.

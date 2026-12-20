@@ -12,8 +12,9 @@ import (
 	"connectrpc.com/connect"
 	"google.golang.org/protobuf/types/known/timestamppb"
 	"github.com/Jpendy/brigade/internal/connecterr"
+	"github.com/Jpendy/brigade/internal/auth"
 )
 
 type Service struct{}
 
-var _, _, _, _, _, _, _, _, _, _ = json.Marshal, jsonv2.Marshal, http.StatusOK, httptest.NewRecorder, httpjson.Write, testdb.Start, badimportsv1.File, connect.NewError, timestamppb.Now, connecterr.Internal
+var _, _, _, _, _, _, _, _, _, _, _ = json.Marshal, jsonv2.Marshal, http.StatusOK, httptest.NewRecorder, httpjson.Write, testdb.Start, badimportsv1.File, connect.NewError, timestamppb.Now, connecterr.Internal, auth.CallerFrom

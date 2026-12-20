@@ -15,7 +15,7 @@ flowchart TB
     customer -- "gRPC or JSON over HTTPS" --> core
     core -- "SQL (pgx)" --> db
     customer -- "Logs in (OpenID Connect)" --> keycloak
-    core -. "Public keys, to verify tokens (next: #84)" .-> keycloak
+    core -- "Public keys, to verify tokens" --> keycloak
 
     click customer "../people/#customer" "Customer"
     click core "../core-service/" "Core service"
