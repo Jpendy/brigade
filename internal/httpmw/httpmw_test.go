@@ -23,12 +23,12 @@ func newLogger() (*slog.Logger, *bytes.Buffer) {
 func lines(t *testing.T, buf *bytes.Buffer) []map[string]any {
 	t.Helper()
 	var out []map[string]any
-	for l := range strings.Lines(buf.String()) {
-		var m map[string]any
-		if err := json.Unmarshal([]byte(l), &m); err != nil {
-			t.Fatalf("log line is not JSON: %q", l)
+	for line := range strings.Lines(buf.String()) {
+		var record map[string]any
+		if err := json.Unmarshal([]byte(line), &record); err != nil {
+			t.Fatalf("log line is not JSON: %q", line)
 		}
-		out = append(out, m)
+		out = append(out, record)
 	}
 	return out
 }
@@ -46,27 +46,27 @@ func TestRequestID(t *testing.T) {
 		{name: "spaces are replaced", incoming: "a b"},
 		{name: "a forged log field is replaced", incoming: `x","level":"ERROR`},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
 			t.Parallel()
 			var inCtx string
-			h := RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			handler := RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 				inCtx = RequestIDFrom(r.Context())
 			}))
 			req := httptest.NewRequest(http.MethodGet, "/", nil)
-			if tt.incoming != "" {
-				req.Header.Set(HeaderRequestID, tt.incoming)
+			if testCase.incoming != "" {
+				req.Header.Set(HeaderRequestID, testCase.incoming)
 			}
 			rec := httptest.NewRecorder()
-			h.ServeHTTP(rec, req)
+			handler.ServeHTTP(rec, req)
 
 			got := rec.Header().Get(HeaderRequestID)
 			if got != inCtx {
 				t.Errorf("response header %q != context %q", got, inCtx)
 			}
-			if tt.keep {
-				if got != tt.incoming {
-					t.Errorf("request ID = %q, want the incoming %q", got, tt.incoming)
+			if testCase.keep {
+				if got != testCase.incoming {
+					t.Errorf("request ID = %q, want the incoming %q", got, testCase.incoming)
 				}
 				return
 			}
@@ -80,31 +80,31 @@ func TestRequestID(t *testing.T) {
 func TestLogHandlerAddsRequestID(t *testing.T) {
 	t.Parallel()
 	logger, buf := newLogger()
-	h := RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+	handler := RequestID(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 		logger.InfoContext(r.Context(), "inside")
 		logger.With("k", "v").WithGroup("g").InfoContext(r.Context(), "derived logger")
 	}))
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set(HeaderRequestID, "abc")
-	h.ServeHTTP(httptest.NewRecorder(), req)
+	handler.ServeHTTP(httptest.NewRecorder(), req)
 	logger.InfoContext(t.Context(), "outside a request")
 
-	ls := lines(t, buf)
-	if len(ls) != 3 {
-		t.Fatalf("got %d log lines, want 3", len(ls))
+	records := lines(t, buf)
+	if len(records) != 3 {
+		t.Fatalf("got %d log lines, want 3", len(records))
 	}
-	for _, l := range ls[:2] {
+	for _, record := range records[:2] {
 		// A record's own attrs go into the open group, so the derived logger nests it under "g".
-		id := l["request_id"]
-		if g, ok := l["g"].(map[string]any); ok {
-			id = g["request_id"]
+		id := record["request_id"]
+		if group, ok := record["g"].(map[string]any); ok {
+			id = group["request_id"]
 		}
 		if id != "abc" {
-			t.Errorf("line %v: request_id = %v, want abc", l, id)
+			t.Errorf("line %v: request_id = %v, want abc", record, id)
 		}
 	}
-	if _, ok := ls[2]["request_id"]; ok {
-		t.Errorf("line outside a request has a request_id: %v", ls[2])
+	if _, ok := records[2]["request_id"]; ok {
+		t.Errorf("line outside a request has a request_id: %v", records[2])
 	}
 }
 
@@ -115,42 +115,42 @@ func TestAccessLog(t *testing.T) {
 	mux.HandleFunc("POST /things/{id}", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusCreated)
 	})
-	h := RequestID(AccessLog(logger, mux))
+	handler := RequestID(AccessLog(logger, mux))
 
 	req := httptest.NewRequest(http.MethodPost, "/things/42", nil)
 	req.Header.Set(HeaderRequestID, "abc")
-	h.ServeHTTP(httptest.NewRecorder(), req)
-	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/nowhere", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/nowhere", nil))
 
-	ls := lines(t, buf)
-	if len(ls) != 2 {
-		t.Fatalf("got %d log lines, want 2", len(ls))
+	records := lines(t, buf)
+	if len(records) != 2 {
+		t.Fatalf("got %d log lines, want 2", len(records))
 	}
-	l := ls[0]
+	record := records[0]
 	want := map[string]any{"msg": "request", "method": "POST", "route": "POST /things/{id}", "status": 201.0, "request_id": "abc"}
-	for k, v := range want {
-		if l[k] != v {
-			t.Errorf("%s = %v, want %v", k, l[k], v)
+	for key, value := range want {
+		if record[key] != value {
+			t.Errorf("%s = %v, want %v", key, record[key], value)
 		}
 	}
-	if d, ok := l["duration_ms"].(float64); !ok || d < 0 {
-		t.Errorf("duration_ms = %v, want a number of milliseconds", l["duration_ms"])
+	if duration, ok := record["duration_ms"].(float64); !ok || duration < 0 {
+		t.Errorf("duration_ms = %v, want a number of milliseconds", record["duration_ms"])
 	}
-	if ls[1]["status"] != 404.0 || ls[1]["route"] != "" {
-		t.Errorf("unmatched route: status %v route %q, want 404 and an empty route", ls[1]["status"], ls[1]["route"])
+	if records[1]["status"] != 404.0 || records[1]["route"] != "" {
+		t.Errorf("unmatched route: status %v route %q, want 404 and an empty route", records[1]["status"], records[1]["route"])
 	}
 }
 
 func TestRecover(t *testing.T) {
 	t.Parallel()
 	logger, buf := newLogger()
-	h := RequestID(Recover(logger, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+	handler := RequestID(Recover(logger, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic("boom")
 	})))
 	req := httptest.NewRequest(http.MethodGet, "/", nil)
 	req.Header.Set(HeaderRequestID, "abc")
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
+	handler.ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("status = %d, want 500", rec.Code)
@@ -158,16 +158,16 @@ func TestRecover(t *testing.T) {
 	if body := rec.Body.String(); body != `{"error":"internal error"}`+"\n" {
 		t.Errorf("body = %q: the panic's value must not reach the client", body)
 	}
-	ls := lines(t, buf)
-	if len(ls) != 1 {
-		t.Fatalf("got %d log lines, want 1", len(ls))
+	records := lines(t, buf)
+	if len(records) != 1 {
+		t.Fatalf("got %d log lines, want 1", len(records))
 	}
-	l := ls[0]
-	if l["level"] != "ERROR" || l["panic"] != "boom" || l["request_id"] != "abc" {
-		t.Errorf("panic line = %v, want level ERROR, panic boom, request_id abc", l)
+	record := records[0]
+	if record["level"] != "ERROR" || record["panic"] != "boom" || record["request_id"] != "abc" {
+		t.Errorf("panic line = %v, want level ERROR, panic boom, request_id abc", record)
 	}
-	if s, _ := l["stack"].(string); !strings.Contains(s, "httpmw.TestRecover") {
-		t.Errorf("stack doesn't name the panicking function: %q", s)
+	if stack, _ := record["stack"].(string); !strings.Contains(stack, "httpmw.TestRecover") {
+		t.Errorf("stack doesn't name the panicking function: %q", stack)
 	}
 }
 
@@ -176,17 +176,17 @@ func TestRecover(t *testing.T) {
 func TestRecoverReraisesAbort(t *testing.T) {
 	t.Parallel()
 	logger, buf := newLogger()
-	h := Recover(logger, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+	handler := Recover(logger, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		panic(http.ErrAbortHandler)
 	}))
 	defer func() {
-		v := recover()
-		if err, ok := v.(error); !ok || !errors.Is(err, http.ErrAbortHandler) {
-			t.Errorf("recovered %v, want http.ErrAbortHandler re-raised", v)
+		recovered := recover()
+		if err, ok := recovered.(error); !ok || !errors.Is(err, http.ErrAbortHandler) {
+			t.Errorf("recovered %v, want http.ErrAbortHandler re-raised", recovered)
 		}
 		if buf.Len() != 0 {
 			t.Errorf("logged %q, want nothing", buf)
 		}
 	}()
-	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/", nil))
 }

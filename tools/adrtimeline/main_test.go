@@ -85,14 +85,14 @@ func TestErrors(t *testing.T) {
 		{"options only in a nested bullet", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Status:** Accepted\n- **Date:** 2026-01-01\n## Amendments\n- **2026-01-02:** Fix.\n    - Options considered: none\n"}, "Options considered"},
 		{"status names a missing ADR", map[string]string{"0001-a.md": "# ADR-0001: A\n- **Status:** Superseded by ADR-0009\n- **Date:** 2026-01-01\n## Options considered\n"}, "ADR-0009"},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			adrs, err := load(fixture(tt.files))
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			adrs, err := load(fixture(testCase.files))
 			if err == nil {
 				_, err = render(adrs)
 			}
-			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("err = %v, want one containing %q", err, tt.want)
+			if err == nil || !strings.Contains(err.Error(), testCase.want) {
+				t.Fatalf("err = %v, want one containing %q", err, testCase.want)
 			}
 		})
 	}

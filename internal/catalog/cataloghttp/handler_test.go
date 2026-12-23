@@ -78,19 +78,19 @@ func TestCatalogAPI(t *testing.T) {
 			})
 
 			t.Run("menu shows available items only, sorted, with prices in cents", func(t *testing.T) {
-				m, err := menu(t, burgerID)
+				burgerMenu, err := menu(t, burgerID)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if r := m.GetRestaurant(); r.GetId() != burgerID || r.GetName() != "Brigade Burger" {
-					t.Errorf("restaurant = %v", r)
+				if restaurant := burgerMenu.GetRestaurant(); restaurant.GetId() != burgerID || restaurant.GetName() != "Brigade Burger" {
+					t.Errorf("restaurant = %v", restaurant)
 				}
 				// Truffle Burger is unavailable, so it's hidden. Every field is compared: the handler copies them by hand.
 				want := []*catalogv1.MenuItem{
 					{Id: "01938a10-0000-7000-8000-000000000101", Name: "Classic Burger", Description: "Beef patty, cheddar, pickles", PriceCents: 1150},
 					{Id: "01938a10-0000-7000-8000-000000000102", Name: "Fries", Description: "Hand-cut, sea salt", PriceCents: 450},
 				}
-				items := m.GetItems()
+				items := burgerMenu.GetItems()
 				if len(items) != len(want) {
 					t.Fatalf("items = %v, want %v", items, want)
 				}
@@ -102,22 +102,22 @@ func TestCatalogAPI(t *testing.T) {
 			})
 
 			t.Run("menu of another restaurant doesn't leak items", func(t *testing.T) {
-				m, err := menu(t, noodleID)
+				noodleMenu, err := menu(t, noodleID)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if items := m.GetItems(); len(items) != 2 || items[0].GetName() != "Gyoza" {
+				if items := noodleMenu.GetItems(); len(items) != 2 || items[0].GetName() != "Gyoza" {
 					t.Errorf("items = %v", items)
 				}
 			})
 
 			t.Run("empty menu has the restaurant and no items", func(t *testing.T) {
-				m, err := menu(t, emptyID)
+				emptyMenu, err := menu(t, emptyID)
 				if err != nil {
 					t.Fatal(err)
 				}
-				if m.GetRestaurant().GetName() != "Empty Kitchen" || len(m.GetItems()) != 0 {
-					t.Errorf("menu = %v", m)
+				if emptyMenu.GetRestaurant().GetName() != "Empty Kitchen" || len(emptyMenu.GetItems()) != 0 {
+					t.Errorf("menu = %v", emptyMenu)
 				}
 			})
 
@@ -160,8 +160,8 @@ func TestCatalogAPI(t *testing.T) {
 		_, listErr := client.ListRestaurants(t.Context(), connect.NewRequest(&catalogv1.ListRestaurantsRequest{}))
 		_, menuErr := client.GetMenu(t.Context(), connect.NewRequest(&catalogv1.GetMenuRequest{RestaurantId: burgerID}))
 		for _, err := range []error{listErr, menuErr} {
-			var ce *connect.Error
-			if !errors.As(err, &ce) || ce.Code() != connect.CodeInternal || ce.Message() != "internal error" {
+			var connectErr *connect.Error
+			if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInternal || connectErr.Message() != "internal error" {
 				t.Errorf("err = %v, want Internal with the bare message", err)
 			}
 		}
@@ -170,8 +170,8 @@ func TestCatalogAPI(t *testing.T) {
 
 func wantCode(t *testing.T, err error, want connect.Code) {
 	t.Helper()
-	var ce *connect.Error
-	if !errors.As(err, &ce) || ce.Code() != want {
+	var connectErr *connect.Error
+	if !errors.As(err, &connectErr) || connectErr.Code() != want {
 		t.Errorf("err = %v, want code %v", err, want)
 	}
 }

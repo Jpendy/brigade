@@ -43,12 +43,12 @@ func parse(lookup func(string) (string, bool)) (Config, error) {
 	cfg := Config{Port: 8080, LogLevel: slog.LevelInfo}
 	var errs []error
 
-	if v, ok := lookup("PORT"); ok {
-		p, err := strconv.Atoi(v)
-		if err != nil || p < 1 || p > 65535 {
-			errs = append(errs, fmt.Errorf("PORT %q is not a port number from 1 to 65535", v))
+	if value, ok := lookup("PORT"); ok {
+		port, err := strconv.Atoi(value)
+		if err != nil || port < 1 || port > 65535 {
+			errs = append(errs, fmt.Errorf("PORT %q is not a port number from 1 to 65535", value))
 		}
-		cfg.Port = p
+		cfg.Port = port
 	}
 	cfg.Host, _ = lookup("HOST")
 	if cfg.DatabaseURL, _ = lookup("DATABASE_URL"); cfg.DatabaseURL == "" {
@@ -59,9 +59,9 @@ func parse(lookup func(string) (string, bool)) (Config, error) {
 		errs = append(errs, errors.New("AUTH_AUDIENCE is required"))
 	}
 	cfg.AuthJWKSURL = requireURL(lookup, "AUTH_JWKS_URL", &errs)
-	if v, ok := lookup("LOG_LEVEL"); ok {
-		if err := cfg.LogLevel.UnmarshalText([]byte(v)); err != nil {
-			errs = append(errs, fmt.Errorf("LOG_LEVEL %q is not one of debug, info, warn or error", v))
+	if value, ok := lookup("LOG_LEVEL"); ok {
+		if err := cfg.LogLevel.UnmarshalText([]byte(value)); err != nil {
+			errs = append(errs, fmt.Errorf("LOG_LEVEL %q is not one of debug, info, warn or error", value))
 		}
 	}
 	return cfg, errors.Join(errs...)
@@ -69,13 +69,13 @@ func parse(lookup func(string) (string, bool)) (Config, error) {
 
 // requireURL reads the setting called name, adding to errs if it is missing or isn't an http or https URL.
 func requireURL(lookup func(string) (string, bool), name string, errs *[]error) string {
-	v, _ := lookup(name)
-	if v == "" {
+	value, _ := lookup(name)
+	if value == "" {
 		*errs = append(*errs, fmt.Errorf("%s is required", name))
 		return ""
 	}
-	if u, err := url.Parse(v); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		*errs = append(*errs, fmt.Errorf("%s %q is not an http or https URL", name, v))
+	if parsed, err := url.Parse(value); err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		*errs = append(*errs, fmt.Errorf("%s %q is not an http or https URL", name, value))
 	}
-	return v
+	return value
 }

@@ -12,6 +12,7 @@ linters:
     - misspell
     - nolintlint
     - sloglint
+    - varnamelen
   settings:
     depguard:
       # Repo-wide import bans only. The layer rules inside a domain are the compiler's (each db package sits under
@@ -91,6 +92,21 @@ linters:
         - pattern: ^auth\.WithCaller$
           pkg: ^github\.com/Jpendy/brigade/internal/auth$
           msg: only the auth middleware sets the caller (ADR-0011)
+    varnamelen:
+      # docs/guides/go-style.md: a name says what the value is. A name under three letters is flagged once it's used
+      # past the next line, except the short names every Go reader knows, listed here and in the guide. Receivers
+      # aren't checked, and neither are type parameters (T). Abbreviations of three letters or more (cfg, req) pass;
+      # review judges whether a longer name is clear.
+      max-distance: 1
+      min-name-length: 3
+      check-return: true
+      ignore-names: [ctx, err, ok, id, i, j, tx, db, fn, mu, wg, ip]
+      ignore-decls:
+        - w http.ResponseWriter
+        - r *http.Request
+        - t *testing.T
+        - b *testing.B
+        - tb testing.TB
     sloglint:
       # ADR-0007: the request ID reaches a log line only through the context passed to it, so a plain slog.Info in
       # a handler silently drops it. Wherever a context is in scope (a handler's r counts), the call must use the

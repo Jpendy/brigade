@@ -50,15 +50,15 @@ func RequestIDFrom(ctx context.Context) string {
 func AccessLog(log *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
-		next.ServeHTTP(sw, r)
+		recorder := &statusWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(recorder, r)
 		// r.Pattern is the route the mux matched, such as "GET /readyz", or the API method, which Auth sets
 		// ("/brigade.orders.v1.OrderService/GetOrder"): few distinct values, unlike the path, so metrics can group by
 		// it later. ServeMux sets it on this same request. "/" when no route or method matched.
 		log.InfoContext(r.Context(), "request",
 			"method", r.Method,
 			"route", r.Pattern,
-			"status", sw.status,
+			"status", recorder.status,
 			"duration_ms", float64(time.Since(start).Microseconds())/1000,
 		)
 	})
@@ -83,24 +83,24 @@ func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 func Recover(log *slog.Logger, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
-			v := recover()
-			if v == nil {
+			recovered := recover()
+			if recovered == nil {
 				return
 			}
-			if v == http.ErrAbortHandler { //nolint:errorlint // recover returns the value itself; nothing wraps it
-				panic(v)
+			if recovered == http.ErrAbortHandler { //nolint:errorlint // recover returns the value itself; nothing wraps it
+				panic(recovered)
 			}
-			log.ErrorContext(r.Context(), "panic", "panic", v, "stack", string(debug.Stack()))
+			log.ErrorContext(r.Context(), "panic", "panic", recovered, "stack", string(debug.Stack()))
 			httpjson.Error(w, r, http.StatusInternalServerError, "internal error")
 		}()
 		next.ServeHTTP(w, r)
 	})
 }
 
-// NewLogHandler wraps h so every record logged with a request's context carries its request ID. Phase 1's
+// NewLogHandler wraps handler so every record logged with a request's context carries its request ID. Phase 1's
 // OpenTelemetry trace_id and span_id are added the same way.
-func NewLogHandler(h slog.Handler) slog.Handler {
-	return logHandler{h}
+func NewLogHandler(handler slog.Handler) slog.Handler {
+	return logHandler{handler}
 }
 
 type logHandler struct {

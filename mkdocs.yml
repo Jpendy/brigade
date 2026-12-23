@@ -81,4 +81,5 @@ nav:
   - Guardrails: guardrails.md
   - Guides:
       - guides/adding-a-domain.md
+      - guides/go-style.md
   - Roadmap: roadmap.md

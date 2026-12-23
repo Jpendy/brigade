@@ -74,7 +74,7 @@ func requestToken(t *testing.T, issuer string, form url.Values) (int, map[string
 }
 
 // passwordLogin logs a demo user in with a password through client.
-func passwordLogin(t *testing.T, issuer, client, user string) (int, map[string]any) {
+func passwordLogin(t *testing.T, issuer string, client string, user string) (int, map[string]any) {
 	t.Helper()
 	return requestToken(t, issuer, url.Values{
 		"grant_type": {"password"}, "scope": {"openid"}, "client_id": {client},
@@ -83,11 +83,11 @@ func passwordLogin(t *testing.T, issuer, client, user string) (int, map[string]a
 }
 
 // brigadeRoles returns the caller's Brigade roles, leaving out any of Keycloak's own.
-func brigadeRoles(c Caller) []Role {
+func brigadeRoles(caller Caller) []Role {
 	var ours []Role
-	for _, r := range []Role{RoleCustomer, RoleRestaurant, RoleCourier} {
-		if c.HasRole(r) {
-			ours = append(ours, r)
+	for _, role := range []Role{RoleCustomer, RoleRestaurant, RoleCourier} {
+		if caller.HasRole(role) {
+			ours = append(ours, role)
 		}
 	}
 	return ours
@@ -107,7 +107,7 @@ func webClient(t *testing.T) *http.Client {
 
 // signUp creates a user as the web app will: the sign-up page through brigade-web, then the authorization code flow with
 // PKCE. It returns the access token.
-func signUp(t *testing.T, issuer, email string) string {
+func signUp(t *testing.T, issuer string, email string) string {
 	t.Helper()
 	browser := webClient(t)
 	pkceVerifier := rand.Text() + rand.Text()
@@ -181,7 +181,7 @@ func checkAccessToken(t *testing.T, token string) {
 // login rules.
 func TestRealm(t *testing.T) {
 	issuer := startKeycloak(t) + "/realms/brigade"
-	v := NewVerifier(t.Context(), issuer, "brigade-api", issuer+"/protocol/openid-connect/certs")
+	verifier := NewVerifier(t.Context(), issuer, "brigade-api", issuer+"/protocol/openid-connect/certs")
 
 	for user, want := range map[string]struct {
 		id   string
@@ -198,19 +198,19 @@ func TestRealm(t *testing.T) {
 			}
 			access, _ := body["access_token"].(string)
 			checkAccessToken(t, access)
-			c, err := v.Verify(t.Context(), access)
+			caller, err := verifier.Verify(t.Context(), access)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if c.ID.String() != want.id {
-				t.Errorf("ID = %s, want %s", c.ID, want.id)
+			if caller.ID.String() != want.id {
+				t.Errorf("ID = %s, want %s", caller.ID, want.id)
 			}
-			if got := brigadeRoles(c); !slices.Equal(got, []Role{want.role}) {
+			if got := brigadeRoles(caller); !slices.Equal(got, []Role{want.role}) {
 				t.Errorf("roles = %v, want only %s", got, want.role)
 			}
 
-			id, _ := body["id_token"].(string)
-			if _, err := v.Verify(t.Context(), id); err == nil || !strings.Contains(err.Error(), "audience") {
+			idToken, _ := body["id_token"].(string)
+			if _, err := verifier.Verify(t.Context(), idToken); err == nil || !strings.Contains(err.Error(), "audience") {
 				t.Errorf("an ID token used as an access token: err = %v, want an audience error", err)
 			}
 		})
@@ -219,11 +219,11 @@ func TestRealm(t *testing.T) {
 	t.Run("sign-up through the web client", func(t *testing.T) {
 		access := signUp(t, issuer, "new@brigade.example")
 		checkAccessToken(t, access)
-		c, err := v.Verify(t.Context(), access)
+		caller, err := verifier.Verify(t.Context(), access)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := brigadeRoles(c); !slices.Equal(got, []Role{RoleCustomer}) {
+		if got := brigadeRoles(caller); !slices.Equal(got, []Role{RoleCustomer}) {
 			t.Errorf("roles = %v, want only customer", got)
 		}
 	})
@@ -235,7 +235,7 @@ func TestRealm(t *testing.T) {
 	})
 
 	// These requests ask brigade-web for a login page, and Keycloak refuses them with a redirect that names the error.
-	for name, tt := range map[string]struct {
+	for name, testCase := range map[string]struct {
 		params url.Values
 		want   string
 	}{
@@ -251,14 +251,14 @@ func TestRealm(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			params := url.Values{"client_id": {"brigade-web"}, "redirect_uri": {webRedirect}, "response_type": {"code"}}
-			maps.Copy(params, tt.params)
+			maps.Copy(params, testCase.params)
 			resp, err := webClient(t).Get(issuer + "/protocol/openid-connect/auth?" + params.Encode())
 			if err != nil {
 				t.Fatal(err)
 			}
 			defer func() { _ = resp.Body.Close() }()
-			if loc := resp.Header.Get("Location"); !strings.Contains(loc, "error="+tt.want) {
-				t.Errorf("got %s, Location %q, want error=%s", resp.Status, loc, tt.want)
+			if loc := resp.Header.Get("Location"); !strings.Contains(loc, "error="+testCase.want) {
+				t.Errorf("got %s, Location %q, want error=%s", resp.Status, loc, testCase.want)
 			}
 		})
 	}

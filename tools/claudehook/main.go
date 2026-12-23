@@ -38,11 +38,11 @@ func run(stdin io.Reader, stderr io.Writer, root string, check runner) int {
 	if root == "" {
 		return fail(stderr, "claudehook setup error: CLAUDE_PROJECT_DIR is not set\n")
 	}
-	var in hookInput
-	if err := json.NewDecoder(stdin).Decode(&in); err != nil {
+	var input hookInput
+	if err := json.NewDecoder(stdin).Decode(&input); err != nil {
 		return fail(stderr, "claudehook setup error: reading the hook input: %v\n", err)
 	}
-	args := command(root, in.ToolInput.FilePath)
+	args := command(root, input.ToolInput.FilePath)
 	if args == nil {
 		return 0
 	}
@@ -54,8 +54,8 @@ func run(stdin io.Reader, stderr io.Writer, root string, check runner) int {
 }
 
 // fail writes the message for Claude and returns exit code 2. A failed write has nowhere to go.
-func fail(stderr io.Writer, format string, a ...any) int {
-	_, _ = fmt.Fprintf(stderr, format, a...)
+func fail(stderr io.Writer, format string, args ...any) int {
+	_, _ = fmt.Fprintf(stderr, format, args...)
 	return 2
 }
 
@@ -64,7 +64,7 @@ func fail(stderr io.Writer, format string, a ...any) int {
 // A Go file lints its whole package, so typecheck and depguard see the package as CI does, and then runs the
 // architecture tests, which hold the layer rules (ADR-0006).
 // Keep in step with the `if` filters in .claude/settings.json: a file they don't match never reaches here.
-func command(root, file string) []string {
+func command(root string, file string) []string {
 	rel, err := filepath.Rel(root, file)
 	if err != nil {
 		return nil

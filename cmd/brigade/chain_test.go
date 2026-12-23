@@ -85,27 +85,27 @@ func TestMethodAccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	h, err := newHandler(logger, pool, auth.NewVerifier(t.Context(), "http://id.test", "api", "http://127.0.0.1:1"))
+	handler, err := newHandler(logger, pool, auth.NewVerifier(t.Context(), "http://id.test", "api", "http://127.0.0.1:1"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	var total int
 	var open []string
-	protoregistry.GlobalFiles.RangeFiles(func(f protoreflect.FileDescriptor) bool {
-		if !strings.HasPrefix(string(f.Package()), "brigade.") {
+	protoregistry.GlobalFiles.RangeFiles(func(fileDescriptor protoreflect.FileDescriptor) bool {
+		if !strings.HasPrefix(string(fileDescriptor.Package()), "brigade.") {
 			return true
 		}
-		for i := range f.Services().Len() {
-			s := f.Services().Get(i)
-			for j := range s.Methods().Len() {
+		for i := range fileDescriptor.Services().Len() {
+			service := fileDescriptor.Services().Get(i)
+			for j := range service.Methods().Len() {
 				total++
-				path := "/" + string(s.FullName()) + "/" + string(s.Methods().Get(j).Name())
+				path := "/" + string(service.FullName()) + "/" + string(service.Methods().Get(j).Name())
 				buf.Reset()
 				req := httptest.NewRequest(http.MethodPost, path, strings.NewReader("{}"))
 				req.Header.Set("Content-Type", "application/json")
 				rec := httptest.NewRecorder()
-				h.ServeHTTP(rec, req)
+				handler.ServeHTTP(rec, req)
 				if rec.Code != http.StatusUnauthorized {
 					open = append(open, path)
 				}
@@ -126,7 +126,7 @@ func TestMethodAccess(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/brigade.orders.v1.OrderService/Nope", nil))
+	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/brigade.orders.v1.OrderService/Nope", nil))
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("unknown method: status = %d, want 404", rec.Code)
 	}
@@ -147,13 +147,13 @@ func testLogging(t *testing.T) (*slog.Logger, *bytes.Buffer) {
 func logLines(t *testing.T, buf *bytes.Buffer) map[string]map[string]any {
 	t.Helper()
 	byMsg := map[string]map[string]any{}
-	for l := range strings.Lines(buf.String()) {
-		var m map[string]any
-		if err := json.Unmarshal([]byte(l), &m); err != nil {
-			t.Fatalf("log line is not JSON: %q", l)
+	for line := range strings.Lines(buf.String()) {
+		var record map[string]any
+		if err := json.Unmarshal([]byte(line), &record); err != nil {
+			t.Fatalf("log line is not JSON: %q", line)
 		}
-		msg, _ := m["msg"].(string)
-		byMsg[msg] = m
+		msg, _ := record["msg"].(string)
+		byMsg[msg] = record
 	}
 	return byMsg
 }

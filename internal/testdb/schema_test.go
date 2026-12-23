@@ -22,8 +22,8 @@ func TestSchemaConventions(t *testing.T) {
 	t.Run("Migrations", func(t *testing.T) {
 		problems, checked := schemaProblems(t, pool)
 		owners, schemas := ownerProblems(t, pool, internal)
-		for _, p := range append(owners, problems...) {
-			t.Error(p)
+		for _, problem := range append(owners, problems...) {
+			t.Error(problem)
 		}
 		// Before the fixture loads, everything comes from the migrations: none means a query skips them.
 		if checked == 0 {
@@ -90,9 +90,9 @@ func ownerProblems(t *testing.T, pool *pgxpool.Pool, internal string) (problems 
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range schemas {
-		if _, err := os.Stat(filepath.Join(internal, s, "queries.sql")); err != nil {
-			problems = append(problems, fmt.Sprintf("schema %s holds tables but internal/%s/queries.sql doesn't exist: each schema is named for the domain that owns it (ADR-0002 §2)", s, s))
+	for _, schema := range schemas {
+		if _, err := os.Stat(filepath.Join(internal, schema, "queries.sql")); err != nil {
+			problems = append(problems, fmt.Sprintf("schema %s holds tables but internal/%s/queries.sql doesn't exist: each schema is named for the domain that owns it (ADR-0002 §2)", schema, schema))
 		}
 	}
 	return problems, len(schemas)

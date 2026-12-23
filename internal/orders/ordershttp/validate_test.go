@@ -38,9 +38,9 @@ func TestPlaceOrderShape(t *testing.T) {
 	for name, opt := range protocols() {
 		client := ordersv1connect.NewOrderServiceClient(srv.Client(), srv.URL, opt)
 		t.Run(name, func(t *testing.T) {
-			for _, tt := range tests {
-				t.Run(tt.name, func(t *testing.T) {
-					_, err := client.PlaceOrder(t.Context(), connect.NewRequest(tt.req))
+			for _, testCase := range tests {
+				t.Run(testCase.name, func(t *testing.T) {
+					_, err := client.PlaceOrder(t.Context(), connect.NewRequest(testCase.req))
 					wantCode(t, err, connect.CodeInvalidArgument)
 				})
 			}

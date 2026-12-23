@@ -3,6 +3,7 @@
 Does the change follow Brigade's written rules, and does it stay inside its ticket? Finding IDs: `rules-<k>`.
 
 - **ADRs and `CLAUDE.md`.** Every rule in them is part of the review. A change that breaks one is a blocker, even if no tool caught it. Name the rule and where it's written.
+- **Go names** (`docs/guides/go-style.md`). Lint and archtest catch short names and shared parameter types. This lens flags, in new code, what they can't see: a name of three letters or more that doesn't say what the value is and isn't one of the guide's known abbreviations; a short name used only on the next line; a short struct field; and an allowed short name holding something other than what the guide's table says (an `i` that isn't a loop index). A `//nolint:varnamelen` needs a reason that holds.
 - **Rules without a check.** The rules listed in `docs/guardrails.md` have no tool behind them, so this lens is their only check. Check that the diff follows each one. Whether the enforced rules' checks exist and fire is the guardrail lens's job.
 - **Scope.** Everything in the diff serves the ticket. Unrelated edits, and work the ticket lists as out of scope, are findings. So is an acceptance criterion the change claims to meet but doesn't.
 - **Claims vs evidence.** Does a commit message, doc or comment say something the diff doesn't do or prove?

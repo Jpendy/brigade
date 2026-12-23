@@ -19,8 +19,8 @@ const root = "../.."
 // (ADR-0002 §5). Squawk asks for them only before a lock on an existing table.
 func TestMigrationsSetTimeouts(t *testing.T) {
 	for name, sql := range readSQL(t, filepath.Join(root, "migrations")) {
-		for _, p := range migrationProblems(sql) {
-			t.Errorf("%s: %s (ADR-0002 §5)", name, p)
+		for _, problem := range migrationProblems(sql) {
+			t.Errorf("%s: %s (ADR-0002 §5)", name, problem)
 		}
 	}
 }
@@ -38,11 +38,11 @@ func readSQL(t *testing.T, dir string) map[string]string {
 	}
 	files := make(map[string]string, len(names))
 	for _, name := range names {
-		b, err := fs.ReadFile(fsys, name)
+		content, err := fs.ReadFile(fsys, name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		files[name] = string(b)
+		files[name] = string(content)
 	}
 	return files
 }
@@ -74,8 +74,8 @@ func migrationProblems(sql string) []string {
 // stripSQLComments removes -- line comments. Migrations don't use block comments or put "--" in strings.
 func stripSQLComments(sql string) string {
 	lines := strings.Split(sql, "\n")
-	for i, l := range lines {
-		lines[i], _, _ = strings.Cut(l, "--")
+	for i, line := range lines {
+		lines[i], _, _ = strings.Cut(line, "--")
 	}
 	return strings.Join(lines, "\n")
 }

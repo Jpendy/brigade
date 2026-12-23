@@ -22,16 +22,16 @@ import (
 // connect-go reads (and decompresses) a message of any size.
 const maxBodyBytes = 4 << 10
 
-// Register mounts the catalog's Connect service on mux. The catalog owns its routes; main builds c and calls this.
-func Register(mux *http.ServeMux, c *catalog.Service) {
+// Register mounts the catalog's Connect service on mux. The catalog owns its routes; main builds service and calls this.
+func Register(mux *http.ServeMux, service *catalog.Service) {
 	// A body over the cap is refused with RESOURCE_EXHAUSTED before it is decoded.
-	mux.Handle(catalogv1connect.NewCatalogServiceHandler(&handler{c: c}, connect.WithReadMaxBytes(maxBodyBytes)))
+	mux.Handle(catalogv1connect.NewCatalogServiceHandler(&handler{catalog: service}, connect.WithReadMaxBytes(maxBodyBytes)))
 }
 
 // handler implements the generated CatalogServiceHandler interface: it converts proto messages to the service's
 // types and back, and maps the service's errors to Connect codes in connectError.
 type handler struct {
-	c *catalog.Service
+	catalog *catalog.Service
 }
 
 // The compiler checks that handler has every method of the proto service, with the right types.
@@ -40,13 +40,13 @@ var _ catalogv1connect.CatalogServiceHandler = (*handler)(nil)
 func (h *handler) ListRestaurants(
 	ctx context.Context, _ *connect.Request[catalogv1.ListRestaurantsRequest],
 ) (*connect.Response[catalogv1.ListRestaurantsResponse], error) {
-	rs, err := h.c.Restaurants(ctx)
+	restaurants, err := h.catalog.Restaurants(ctx)
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
-	out := &catalogv1.ListRestaurantsResponse{Restaurants: make([]*catalogv1.Restaurant, 0, len(rs))}
-	for _, r := range rs {
-		out.Restaurants = append(out.Restaurants, toRestaurant(r))
+	out := &catalogv1.ListRestaurantsResponse{Restaurants: make([]*catalogv1.Restaurant, 0, len(restaurants))}
+	for _, restaurant := range restaurants {
+		out.Restaurants = append(out.Restaurants, toRestaurant(restaurant))
 	}
 	return connect.NewResponse(out), nil
 }
@@ -58,21 +58,21 @@ func (h *handler) GetMenu(
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid restaurant_id"))
 	}
-	m, err := h.c.Menu(ctx, id)
+	menu, err := h.catalog.Menu(ctx, id)
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
-	out := &catalogv1.GetMenuResponse{Restaurant: toRestaurant(m.Restaurant), Items: make([]*catalogv1.MenuItem, 0, len(m.Items))}
-	for _, it := range m.Items {
+	out := &catalogv1.GetMenuResponse{Restaurant: toRestaurant(menu.Restaurant), Items: make([]*catalogv1.MenuItem, 0, len(menu.Items))}
+	for _, item := range menu.Items {
 		out.Items = append(out.Items, &catalogv1.MenuItem{
-			Id: it.ID.String(), Name: it.Name, Description: it.Description, PriceCents: it.PriceCents,
+			Id: item.ID.String(), Name: item.Name, Description: item.Description, PriceCents: item.PriceCents,
 		})
 	}
 	return connect.NewResponse(out), nil
 }
 
-func toRestaurant(r catalog.Restaurant) *catalogv1.Restaurant {
-	return &catalogv1.Restaurant{Id: r.ID.String(), Name: r.Name}
+func toRestaurant(restaurant catalog.Restaurant) *catalogv1.Restaurant {
+	return &catalogv1.Restaurant{Id: restaurant.ID.String(), Name: restaurant.Name}
 }
 
 // connectError maps the service's errors to Connect codes, in one place for the domain (#25). Anything unexpected

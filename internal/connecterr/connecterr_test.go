@@ -23,8 +23,8 @@ func TestInternalLogsTheCauseAndHidesIt(t *testing.T) {
 
 	err := connecterr.Internal(context.Background(), errors.New(`relation "catalog.restaurants" does not exist`))
 
-	var ce *connect.Error
-	if !errors.As(err, &ce) || ce.Code() != connect.CodeInternal || ce.Message() != "internal error" {
+	var connectErr *connect.Error
+	if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInternal || connectErr.Message() != "internal error" {
 		t.Errorf("err = %v, want Internal with the bare message", err)
 	}
 	if log := buf.String(); !strings.Contains(log, `"msg":"request failed"`) || !strings.Contains(log, "catalog.restaurants") {

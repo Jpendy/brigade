@@ -109,7 +109,7 @@ func toPlaceOrder(customer uuid.UUID, req *ordersv1.PlaceOrderRequest) (orders.P
 }
 
 // requiredID parses a UUID field. Empty and all-zero both count as missing.
-func requiredID(field, value string) (uuid.UUID, error) {
+func requiredID(field string, value string) (uuid.UUID, error) {
 	if value == "" {
 		return uuid.Nil, fmt.Errorf("%s is required", field)
 	}
@@ -148,7 +148,7 @@ func connectError(ctx context.Context, err error) error {
 	case errors.Is(err, catalog.ErrRestaurantNotFound), errors.Is(err, orders.ErrOrderNotFound):
 		return connect.NewError(connect.CodeNotFound, err)
 	case errors.As(err, &unavailable):
-		ce := connect.NewError(connect.CodeFailedPrecondition, err)
+		connectErr := connect.NewError(connect.CodeFailedPrecondition, err)
 		ids := make([]string, 0, len(unavailable.IDs))
 		for _, id := range unavailable.IDs {
 			ids = append(ids, id.String())
@@ -157,8 +157,8 @@ func connectError(ctx context.Context, err error) error {
 		if derr != nil {
 			return connecterr.Internal(ctx, derr)
 		}
-		ce.AddDetail(detail)
-		return ce
+		connectErr.AddDetail(detail)
+		return connectErr
 	default:
 		return connecterr.Internal(ctx, err)
 	}

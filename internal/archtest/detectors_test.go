@@ -48,8 +48,8 @@ func TestCheckDomainFlagsFixtures(t *testing.T) {
 		}},
 		{"unnamed", []string{"declares no type Service", "declares no func New"}},
 	}
-	for _, c := range cases {
-		checkProblems(t, c.domain, checkDomain(filepath.Join(fixtures, c.domain), c.domain), c.want)
+	for _, testCase := range cases {
+		checkProblems(t, testCase.domain, checkDomain(filepath.Join(fixtures, testCase.domain), testCase.domain), testCase.want)
 	}
 }
 
@@ -75,7 +75,7 @@ func TestImportProblemsFlagsFixtures(t *testing.T) {
 }
 
 // checkProblems fails unless there is one problem per want, each containing its want.
-func checkProblems(t *testing.T, name string, got, want []string) {
+func checkProblems(t *testing.T, name string, got []string, want []string) {
 	t.Helper()
 	ok := len(got) == len(want)
 	for i := range want {
@@ -116,9 +116,9 @@ func TestAPISurfaceListsFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The embedded field, and the exported field of an unexported type, which embedding would promote.
-	for _, w := range []string{"type Service struct, embedded *rows.Queries", "type raw struct, Insert func()"} {
-		if !slices.Contains(leaky, w) {
-			t.Errorf("apiSurface(leakyrows) misses %q: %q", w, leaky)
+	for _, wantLine := range []string{"type Service struct, embedded *rows.Queries", "type raw struct, Insert func()"} {
+		if !slices.Contains(leaky, wantLine) {
+			t.Errorf("apiSurface(leakyrows) misses %q: %q", wantLine, leaky)
 		}
 	}
 }
@@ -133,11 +133,24 @@ func TestSkipProblemsFlagsFixture(t *testing.T) {
 	if len(problems) != len(want) {
 		t.Fatalf("want %d problems, got %v", len(want), problems)
 	}
-	for i, w := range want {
-		if !strings.HasPrefix(problems[i], w) {
-			t.Errorf("problem %d: want prefix %q, got %q", i, w, problems[i])
+	for i, wantPrefix := range want {
+		if !strings.HasPrefix(problems[i], wantPrefix) {
+			t.Errorf("problem %d: want prefix %q, got %q", i, wantPrefix, problems[i])
 		}
 	}
+}
+
+func TestSharedTypeProblemsFlagsFixture(t *testing.T) {
+	problems, err := sharedTypeProblems("testdata/params/params.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Separate and TypeParams' [Key, Value comparable] pass; parameters, results, a func literal and an interface
+	// method don't.
+	checkProblems(t, "params", problems, []string{
+		"line 5: first, second share one type", "line 7: count, total share one type",
+		"line 12: first, second share one type", "line 16: first, second share one type",
+	})
 }
 
 func TestCrossDomainNewsFlagsFixture(t *testing.T) {
@@ -145,11 +158,11 @@ func TestCrossDomainNewsFlagsFixture(t *testing.T) {
 	var calls []string
 	// The service and its transport, as TestNoCrossDomainConstruction walks them.
 	for _, dir := range domainPackages(filepath.Join(fixtures, "builder"), "builder") {
-		c, err := crossDomainNews(dir, "builder", isDomain)
+		dirCalls, err := crossDomainNews(dir, "builder", isDomain)
 		if err != nil {
 			t.Fatal(err)
 		}
-		calls = append(calls, c...)
+		calls = append(calls, dirCalls...)
 	}
 	// One plain import and one aliased in the service, and one in the transport: all must be caught.
 	want := []string{"layered.New", "tags.New", "layered.New"}
@@ -191,18 +204,18 @@ func TestAPIProblemsFlagsFixture(t *testing.T) {
 
 func TestMigrationProblemsFlagsFixture(t *testing.T) {
 	files := readSQL(t, "testdata/migrations")
-	if p := migrationProblems(files["ok.sql"]); len(p) > 0 {
-		t.Errorf("ok.sql: want no problems, got %v", p)
+	if problems := migrationProblems(files["ok.sql"]); len(problems) > 0 {
+		t.Errorf("ok.sql: want no problems, got %v", problems)
 	}
-	if p := migrationProblems(files["late_timeout.sql"]); len(p) != 1 || !strings.Contains(p[0], "statement_timeout") {
-		t.Errorf("late_timeout.sql: want one problem about statement_timeout, got %v", p)
+	if problems := migrationProblems(files["late_timeout.sql"]); len(problems) != 1 || !strings.Contains(problems[0], "statement_timeout") {
+		t.Errorf("late_timeout.sql: want one problem about statement_timeout, got %v", problems)
 	}
-	if p := migrationProblems(files["no_timeouts.sql"]); len(p) != 2 || !strings.Contains(p[0], "lock_timeout") || !strings.Contains(p[1], "statement_timeout") {
-		t.Errorf("no_timeouts.sql: want problems about lock_timeout and statement_timeout, got %v", p)
+	if problems := migrationProblems(files["no_timeouts.sql"]); len(problems) != 2 || !strings.Contains(problems[0], "lock_timeout") || !strings.Contains(problems[1], "statement_timeout") {
+		t.Errorf("no_timeouts.sql: want problems about lock_timeout and statement_timeout, got %v", problems)
 	}
 }
 
-// TestLintFlagsFixture is the self-test for every ban golangci-lint enforces (forbidigo, depguard, sloglint). It runs
+// TestLintFlagsFixture is the self-test for every ban golangci-lint enforces (forbidigo, depguard, sloglint, varnamelen). It runs
 // golangci-lint with the repo's config, as CI does, so dropping a linter, a rule or a pattern fails it. Each file in
 // internal/archtest/testdata/lintbans breaks one ban, and every break must be reported; a new ban adds its fixture
 // file there and its message here. cmd/brigade/testdata/lintbans/allowed.go sits where some bans are lifted, and
@@ -211,11 +224,11 @@ func TestMigrationProblemsFlagsFixture(t *testing.T) {
 func TestLintFlagsFixture(t *testing.T) {
 	out, err := lintFixtures(t)
 	var bans, allowed strings.Builder
-	for l := range strings.Lines(out) {
-		if strings.Contains(l, "allowed.go:") {
-			allowed.WriteString(l)
+	for line := range strings.Lines(out) {
+		if strings.Contains(line, "allowed.go:") {
+			allowed.WriteString(line)
 		} else {
-			bans.WriteString(l)
+			bans.WriteString(line)
 		}
 	}
 	for _, want := range []string{
@@ -235,6 +248,8 @@ func TestLintFlagsFixture(t *testing.T) {
 		"use of `os.Getenv` forbidden", "use of `os.LookupEnv` forbidden", "use of `os.Environ` forbidden",
 		"use of `log.Printf` forbidden", "use of `fmt.Println` forbidden",
 		"InfoContext should be used instead (sloglint)",
+		// docs/guides/go-style.md: short names outside the guide's list.
+		"parameter name 'in' is too short", "variable name 'o' is too short", "return value name 'n' is too short",
 	} {
 		if !strings.Contains(bans.String(), want) {
 			t.Errorf("want %q (golangci-lint err: %v), got:\n%s", want, err, out)
@@ -242,6 +257,17 @@ func TestLintFlagsFixture(t *testing.T) {
 	}
 	if !strings.Contains(allowed.String(), "use of `os.Getenv` forbidden") {
 		t.Errorf("want os.Getenv flagged under cmd/: an exclusion lifts more than its own ban; got:\n%s", out)
+	}
+	// names.go also uses the allowed short names listed in its header past the next line; only o, in and n may be flagged.
+	// Count names.go's lines alone: the other fixtures' short names sit on lines golangci-lint reports once, for their ban.
+	flagged := 0
+	for line := range strings.Lines(out) {
+		if strings.Contains(line, "names.go:") && strings.Contains(line, "(varnamelen)") {
+			flagged++
+		}
+	}
+	if flagged != 3 {
+		t.Errorf("want varnamelen to flag only o, in and n, got %d names:\n%s", flagged, out)
 	}
 	for _, lifted := range []string{"context.Background", "fmt.Println"} {
 		if strings.Contains(allowed.String(), lifted) {
@@ -258,14 +284,14 @@ func lintFixtures(t *testing.T) (string, error) {
 	fsys := os.DirFS(root)
 	var inputs []string
 	for _, pattern := range []string{"internal/archtest/testdata/lintbans/*.go", "cmd/brigade/testdata/lintbans/*.go"} {
-		m, err := fs.Glob(fsys, pattern)
-		if err != nil || len(m) == 0 {
+		matches, err := fs.Glob(fsys, pattern)
+		if err != nil || len(matches) == 0 {
 			t.Fatalf("no fixtures match %s (err: %v)", pattern, err)
 		}
-		inputs = append(inputs, m...)
+		inputs = append(inputs, matches...)
 	}
-	for _, f := range append(inputs, ".golangci.yml") {
-		if _, err := fs.ReadFile(fsys, f); err != nil {
+	for _, file := range append(inputs, ".golangci.yml") {
+		if _, err := fs.ReadFile(fsys, file); err != nil {
 			t.Fatal(err)
 		}
 	}

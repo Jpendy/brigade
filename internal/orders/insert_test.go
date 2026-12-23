@@ -14,9 +14,9 @@ import (
 func TestInsertRollsBack(t *testing.T) {
 	pool := testdb.Start(t)
 	testdb.Seed(t, pool)
-	s := New(pool, nil) // insert doesn't read the menu
+	service := New(pool, nil) // insert doesn't read the menu
 
-	_, err := s.insert(context.Background(), Order{
+	_, err := service.insert(context.Background(), Order{
 		CustomerID:    uuid.MustParse("0193f000-0000-7000-8000-000000000001"),
 		RestaurantID:  uuid.MustParse("01938a10-0000-7000-8000-000000000001"),
 		SubtotalCents: 1600,

@@ -33,10 +33,10 @@ const (
 	unknownID     = "0193f000-0000-7000-8000-00000000dead"
 )
 
-// startServer serves h over HTTP/2 with TLS, which gRPC needs; srv.Client() trusts the test certificate.
-func startServer(t *testing.T, h http.Handler) *httptest.Server {
+// startServer serves handler over HTTP/2 with TLS, which gRPC needs; srv.Client() trusts the test certificate.
+func startServer(t *testing.T, handler http.Handler) *httptest.Server {
 	t.Helper()
-	srv := httptest.NewUnstartedServer(h)
+	srv := httptest.NewUnstartedServer(handler)
 	srv.EnableHTTP2 = true
 	srv.StartTLS()
 	t.Cleanup(srv.Close)
@@ -44,9 +44,9 @@ func startServer(t *testing.T, h http.Handler) *httptest.Server {
 }
 
 // as serves the orders API to the customer with the given ID, as if the auth middleware had verified their token.
-func as(customer string, s *orders.Service) http.Handler {
+func as(customer string, service *orders.Service) http.Handler {
 	mux := http.NewServeMux()
-	ordershttp.Register(mux, s)
+	ordershttp.Register(mux, service)
 	caller := auth.Caller{ID: uuid.MustParse(customer), Roles: []auth.Role{auth.RoleCustomer}}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(w, r.WithContext(auth.WithCaller(r.Context(), caller)))
@@ -123,8 +123,8 @@ func TestOrdersAPI(t *testing.T) {
 						t.Errorf("line %d = %v, want %v", i, lines[i], wantLines[i])
 					}
 				}
-				if ts := placed.GetCreatedAt(); ts == nil || time.Since(ts.AsTime()) > time.Minute {
-					t.Errorf("created_at = %v, want about now", ts)
+				if createdAt := placed.GetCreatedAt(); createdAt == nil || time.Since(createdAt.AsTime()) > time.Minute {
+					t.Errorf("created_at = %v, want about now", createdAt)
 				}
 				if placed.GetId() == "" {
 					t.Error("id is not set")
@@ -176,25 +176,25 @@ func TestOrdersAPI(t *testing.T) {
 					{"unavailable item", order(burgerID, line(truffleBurger, 1)), connect.CodeFailedPrecondition},
 					{"another restaurant's item", order(burgerID, line(tonkotsuRamen, 1)), connect.CodeFailedPrecondition},
 				}
-				for _, tt := range tests {
-					t.Run(tt.name, func(t *testing.T) {
-						_, err := place(t, tt.req)
-						wantCode(t, err, tt.want)
+				for _, testCase := range tests {
+					t.Run(testCase.name, func(t *testing.T) {
+						_, err := place(t, testCase.req)
+						wantCode(t, err, testCase.want)
 					})
 				}
 			})
 
 			t.Run("FailedPrecondition names the items that can't be ordered", func(t *testing.T) {
 				_, err := place(t, order(burgerID, line(fries, 1), line(truffleBurger, 1)))
-				var ce *connect.Error
-				if !errors.As(err, &ce) {
+				var connectErr *connect.Error
+				if !errors.As(err, &connectErr) {
 					t.Fatalf("err = %v, want a Connect error", err)
 				}
 				var ids []string
-				for _, d := range ce.Details() {
-					v, derr := d.Value()
-					if u, ok := v.(*ordersv1.UnavailableItems); derr == nil && ok {
-						ids = u.GetMenuItemIds()
+				for _, detail := range connectErr.Details() {
+					value, derr := detail.Value()
+					if unavailable, ok := value.(*ordersv1.UnavailableItems); derr == nil && ok {
+						ids = unavailable.GetMenuItemIds()
 					}
 				}
 				if len(ids) != 1 || ids[0] != truffleBurger {
@@ -224,8 +224,8 @@ func TestOrdersAPI(t *testing.T) {
 		_, placeErr := client.PlaceOrder(t.Context(), connect.NewRequest(order(burgerID, line(fries, 1))))
 		_, getErr := client.GetOrder(t.Context(), connect.NewRequest(&ordersv1.GetOrderRequest{OrderId: unknownID}))
 		for _, err := range []error{placeErr, getErr} {
-			var ce *connect.Error
-			if !errors.As(err, &ce) || ce.Code() != connect.CodeInternal || ce.Message() != "internal error" {
+			var connectErr *connect.Error
+			if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInternal || connectErr.Message() != "internal error" {
 				t.Errorf("err = %v, want Internal with the bare message", err)
 			}
 		}
@@ -243,8 +243,8 @@ func TestNoCallerIsRefused(t *testing.T) {
 	_, getErr := client.GetOrder(t.Context(), connect.NewRequest(&ordersv1.GetOrderRequest{OrderId: unknownID}))
 	for _, err := range []error{placeErr, getErr} {
 		// The message tells a refusal from a crash on the nil service, which the client also sees as Internal.
-		var ce *connect.Error
-		if !errors.As(err, &ce) || ce.Code() != connect.CodeInternal || ce.Message() != "internal error" {
+		var connectErr *connect.Error
+		if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInternal || connectErr.Message() != "internal error" {
 			t.Errorf("err = %v, want Internal with the bare message", err)
 		}
 	}
@@ -252,8 +252,8 @@ func TestNoCallerIsRefused(t *testing.T) {
 
 func wantCode(t *testing.T, err error, want connect.Code) {
 	t.Helper()
-	var ce *connect.Error
-	if !errors.As(err, &ce) || ce.Code() != want {
+	var connectErr *connect.Error
+	if !errors.As(err, &connectErr) || connectErr.Code() != want {
 		t.Errorf("err = %v, want code %v", err, want)
 	}
 }
