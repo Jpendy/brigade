@@ -1,0 +1,5 @@
+{
+  // Go: gopls as you type and golangci-lint on save (settings.json). mise: the editor uses the tool versions pinned in mise.toml.
+  // No squawk extension: its language server ignores .squawk.toml, so it would disagree with CI (#39).
+  "recommendations": ["golang.go", "hverlin.mise-vscode"]
+}

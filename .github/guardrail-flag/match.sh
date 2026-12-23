@@ -32,6 +32,7 @@ paths=(
   .github/guardrail-flag/
   internal/archtest/
   .claude/
+  .vscode/ # the editor layer's lint config (#39)
   tools/claudehook/
   mkdocs.yml
   tools/adrtimeline/
