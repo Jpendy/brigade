@@ -8,11 +8,6 @@ lint:
 breaking:
   use:
     - FILE # the strictest set: also catches changes that break generated code, not only the wire format
-    # These matter while FIELD_NO_DELETE has an exception: a deleted field must still be reserved (ADR-0011 §4).
+    # These matter when FIELD_NO_DELETE gets a temporary exception: a deleted field must still be reserved (ADR-0011 §4).
     - FIELD_NO_DELETE_UNLESS_NUMBER_RESERVED
     - FIELD_NO_DELETE_UNLESS_NAME_RESERVED
-  # Temporary: lets PlaceOrderRequest.customer_id go while v1 has no clients (ADR-0011 §4). Once main has the change this
-  # only hides later deletions in the file, so the next PR removes it.
-  ignore_only:
-    FIELD_NO_DELETE:
-      - proto/brigade/orders/v1/orders.proto

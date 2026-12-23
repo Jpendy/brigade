@@ -75,7 +75,7 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **The service checks who owns the data, and another caller's data is `NOT_FOUND`** (§3). Review: no check knows which data has an owner. The orders and integration tests cover `GetOrder`.
 - **The roles a method allows are the right ones** (§1). Review: `TestMethodAccess` pins only the methods that need no login. A changed role shows in the `.proto` diff.
 - **The realm, `auth.Role` and the proto enum name the same roles** (Consequences). The Keycloak test checks the realm against `auth.Role`, and startup checks the proto roles in use.
-- **`v1` gets a breaking edit only with the owner's approval and while it has no clients, and the next PR removes the `buf.yaml` exception** (§4). Review: the guardrail flag marks any change to `buf.yaml`. Open now: the exception for `orders.proto` (#84).
+- **`v1` gets a breaking edit only with the owner's approval and while it has no clients, and the next PR removes the `buf.yaml` exception** (§4). Review: the guardrail flag marks any change to `buf.yaml`.
 
 ## Docs site (#23; the rules are in the brigade-review rules lens)
 Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses
