@@ -67,9 +67,9 @@ type Service struct {
 	catalog *catalog.Service
 }
 
-// New returns the orders service. It reads menu prices through cat, never catalog's tables.
-func New(pool *pgxpool.Pool, cat *catalog.Service) *Service {
-	return &Service{pool: pool, queries: ordersdb.New(pool), catalog: cat}
+// New returns the orders service. It reads menu prices through catalogService, never catalog's tables.
+func New(pool *pgxpool.Pool, catalogService *catalog.Service) *Service {
+	return &Service{pool: pool, queries: ordersdb.New(pool), catalog: catalogService}
 }
 
 // Place prices the order from the menu and saves it. The transport has already checked
@@ -140,7 +140,7 @@ func (s *Service) insert(ctx context.Context, order Order) (Order, error) {
 }
 
 // Get returns the customer's order with its lines, or ErrOrderNotFound.
-func (s *Service) Get(ctx context.Context, customerID, orderID uuid.UUID) (Order, error) {
+func (s *Service) Get(ctx context.Context, customerID uuid.UUID, orderID uuid.UUID) (Order, error) {
 	row, err := s.queries.GetOrder(ctx, ordersdb.GetOrderParams{ID: orderID, CustomerID: customerID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Order{}, ErrOrderNotFound

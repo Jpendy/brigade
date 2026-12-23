@@ -18,8 +18,8 @@ const docsRoot = "../../docs"
 // domain has its page, a row in the components page's Domains table and a link in its diagram, and each row names
 // a real domain. A new domain can't land without its docs, and a removed one can't stay in them.
 func TestDocsMatchDomains(t *testing.T) {
-	for _, p := range docsDomainProblems(docsRoot+"/architecture", findDomains(t, "..")) {
-		t.Error(p)
+	for _, problem := range docsDomainProblems(docsRoot+"/architecture", findDomains(t, "..")) {
+		t.Error(problem)
 	}
 }
 
@@ -30,8 +30,8 @@ func TestDiagramLinks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range problems {
-		t.Error(p)
+	for _, problem := range problems {
+		t.Error(problem)
 	}
 }
 
@@ -50,20 +50,20 @@ func docsDomainProblems(dir string, domains []string) []string {
 		return []string{err.Error()}
 	}
 	rows, diagram := componentsParts(string(components))
-	for _, d := range domains {
-		if _, err := fs.Stat(fsys, d+".md"); err != nil {
-			problems = append(problems, fmt.Sprintf("domain %s has no page docs/architecture/%s.md", d, d))
+	for _, domain := range domains {
+		if _, err := fs.Stat(fsys, domain+".md"); err != nil {
+			problems = append(problems, fmt.Sprintf("domain %s has no page docs/architecture/%s.md", domain, domain))
 		}
-		if !slices.Contains(rows, d) {
-			problems = append(problems, fmt.Sprintf("domain %s has no row in components.md's Domains table", d))
+		if !slices.Contains(rows, domain) {
+			problems = append(problems, fmt.Sprintf("domain %s has no row in components.md's Domains table", domain))
 		}
-		if !strings.Contains(diagram, `"../`+d+`/"`) {
-			problems = append(problems, fmt.Sprintf("domain %s has no box linking to its page in components.md's diagram", d))
+		if !strings.Contains(diagram, `"../`+domain+`/"`) {
+			problems = append(problems, fmt.Sprintf("domain %s has no box linking to its page in components.md's diagram", domain))
 		}
 	}
-	for _, r := range rows {
-		if !slices.Contains(domains, r) {
-			problems = append(problems, fmt.Sprintf("components.md's Domains table names %s, which isn't a domain under internal/", r))
+	for _, row := range rows {
+		if !slices.Contains(domains, row) {
+			problems = append(problems, fmt.Sprintf("components.md's Domains table names %s, which isn't a domain under internal/", row))
 		}
 	}
 	return problems
@@ -83,8 +83,8 @@ func componentsParts(src string) (rows []string, diagram string) {
 		case strings.HasPrefix(line, "## "):
 			section = line
 		case section == "## Domains":
-			if m := domainRowRe.FindStringSubmatch(line); m != nil {
-				rows = append(rows, m[1])
+			if match := domainRowRe.FindStringSubmatch(line); match != nil {
+				rows = append(rows, match[1])
 			}
 		}
 	}
@@ -96,17 +96,17 @@ func componentsParts(src string) (rows []string, diagram string) {
 func diagramLinkProblems(root string) ([]string, error) {
 	fsys := os.DirFS(root)
 	var problems []string
-	err := fs.WalkDir(fsys, ".", func(file string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || path.Ext(file) != ".md" {
+	err := fs.WalkDir(fsys, ".", func(file string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() || path.Ext(file) != ".md" {
 			return err
 		}
 		links, err := clickLinks(fsys, file)
 		if err != nil {
 			return err
 		}
-		for _, l := range links {
-			if p := checkLink(fsys, file, l.target); p != "" {
-				problems = append(problems, fmt.Sprintf("%s:%d: diagram link %q %s", file, l.line, l.target, p))
+		for _, link := range links {
+			if problem := checkLink(fsys, file, link.target); problem != "" {
+				problems = append(problems, fmt.Sprintf("%s:%d: diagram link %q %s", file, link.line, link.target, problem))
 			}
 		}
 		return nil
@@ -132,15 +132,15 @@ func clickLinks(fsys fs.FS, file string) ([]clickLink, error) {
 			inMermaid = line == "```mermaid"
 			continue
 		}
-		if m := clickRe.FindStringSubmatch(line); m != nil && inMermaid {
-			links = append(links, clickLink{line: i + 1, target: m[1]})
+		if match := clickRe.FindStringSubmatch(line); match != nil && inMermaid {
+			links = append(links, clickLink{line: i + 1, target: match[1]})
 		}
 	}
 	return links, nil
 }
 
 // checkLink returns why target, linked from page, doesn't resolve, or "" if it does. Links off the site pass.
-func checkLink(fsys fs.FS, page, target string) string {
+func checkLink(fsys fs.FS, page string, target string) string {
 	if strings.Contains(target, "://") || strings.HasPrefix(target, "mailto:") {
 		return ""
 	}
@@ -148,9 +148,9 @@ func checkLink(fsys fs.FS, page, target string) string {
 	pageURL := strings.TrimSuffix(strings.TrimSuffix(page, ".md"), "index") // a/b.md is served at a/b/
 	dest := path.Clean(path.Join(pageURL, urlPath))                         // an anchor-only link resolves to the page itself
 	var file string
-	for _, c := range []string{dest + ".md", path.Join(dest, "index.md")} {
-		if _, err := fs.Stat(fsys, c); err == nil {
-			file = c
+	for _, candidate := range []string{dest + ".md", path.Join(dest, "index.md")} {
+		if _, err := fs.Stat(fsys, candidate); err == nil {
+			file = candidate
 			break
 		}
 	}
@@ -165,7 +165,7 @@ func checkLink(fsys fs.FS, page, target string) string {
 		return err.Error()
 	}
 	for line := range strings.SplitSeq(string(src), "\n") {
-		if m := headingRe.FindStringSubmatch(line); m != nil && slugify(m[1]) == anchor {
+		if match := headingRe.FindStringSubmatch(line); match != nil && slugify(match[1]) == anchor {
 			return ""
 		}
 	}
@@ -175,12 +175,12 @@ func checkLink(fsys fs.FS, page, target string) string {
 // slugify makes a heading's anchor the way MkDocs' toc extension does: drop everything but letters, digits,
 // underscores, spaces and hyphens, lowercase, and join the words with single hyphens.
 func slugify(heading string) string {
-	var b strings.Builder
-	for _, r := range strings.ToLower(heading) {
+	var builder strings.Builder
+	for _, char := range strings.ToLower(heading) {
 		switch {
-		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_', r == '-', r == ' ':
-			b.WriteRune(r)
+		case char >= 'a' && char <= 'z', char >= '0' && char <= '9', char == '_', char == '-', char == ' ':
+			builder.WriteRune(char)
 		}
 	}
-	return strings.Join(strings.FieldsFunc(b.String(), func(r rune) bool { return r == ' ' || r == '-' }), "-")
+	return strings.Join(strings.FieldsFunc(builder.String(), func(char rune) bool { return char == ' ' || char == '-' }), "-")
 }

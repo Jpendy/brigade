@@ -29,10 +29,10 @@ func TestCommand(t *testing.T) {
 		{"file outside the repo is skipped", filepath.Join(string(filepath.Separator), "elsewhere", "x.go"), nil},
 		{"empty path is skipped", "", nil},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := command(root, tt.file); !slices.Equal(got, tt.want) {
-				t.Errorf("command(%q) = %q, want %q", tt.file, got, tt.want)
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := command(root, testCase.file); !slices.Equal(got, testCase.want) {
+				t.Errorf("command(%q) = %q, want %q", testCase.file, got, testCase.want)
 			}
 		})
 	}
@@ -57,18 +57,18 @@ func TestRun(t *testing.T) {
 		{"no project dir is a setup error", "", goFile, fakeRunner("", nil), 2, "CLAUDE_PROJECT_DIR"},
 		{"unchecked file never runs a check", root, input(filepath.Join(root, "README.md")), fakeRunner("", errors.New("must not run")), 0, ""},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
 			var stderr bytes.Buffer
-			code := run(strings.NewReader(tt.stdin), &stderr, tt.root, tt.check)
-			if code != tt.wantCode {
-				t.Errorf("exit code = %d, want %d", code, tt.wantCode)
+			code := run(strings.NewReader(testCase.stdin), &stderr, testCase.root, testCase.check)
+			if code != testCase.wantCode {
+				t.Errorf("exit code = %d, want %d", code, testCase.wantCode)
 			}
-			if tt.wantStderr == "" && stderr.Len() > 0 {
+			if testCase.wantStderr == "" && stderr.Len() > 0 {
 				t.Errorf("stderr = %q, want empty", stderr.String())
 			}
-			if !strings.Contains(stderr.String(), tt.wantStderr) {
-				t.Errorf("stderr = %q, want it to contain %q", stderr.String(), tt.wantStderr)
+			if !strings.Contains(stderr.String(), testCase.wantStderr) {
+				t.Errorf("stderr = %q, want it to contain %q", stderr.String(), testCase.wantStderr)
 			}
 		})
 	}

@@ -30,19 +30,19 @@ func TestHealth(t *testing.T) {
 		{name: "POST is not allowed", db: fakePinger{}, method: http.MethodPost, path: "/livez", wantCode: http.StatusMethodNotAllowed},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			newMux(tt.db).ServeHTTP(rec, httptest.NewRequest(tt.method, tt.path, nil))
+			newMux(testCase.db).ServeHTTP(rec, httptest.NewRequest(testCase.method, testCase.path, nil))
 
-			if rec.Code != tt.wantCode {
-				t.Fatalf("status = %d, want %d", rec.Code, tt.wantCode)
+			if rec.Code != testCase.wantCode {
+				t.Fatalf("status = %d, want %d", rec.Code, testCase.wantCode)
 			}
-			if tt.wantBody == "" {
+			if testCase.wantBody == "" {
 				return
 			}
-			if got := rec.Body.String(); got != tt.wantBody {
-				t.Errorf("body = %q, want %q", got, tt.wantBody)
+			if got := rec.Body.String(); got != testCase.wantBody {
+				t.Errorf("body = %q, want %q", got, testCase.wantBody)
 			}
 			if got := rec.Header().Get("Content-Type"); got != "application/json" {
 				t.Errorf("Content-Type = %q, want application/json", got)

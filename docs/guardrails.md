@@ -77,6 +77,14 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **The realm, `auth.Role` and the proto enum name the same roles** (Consequences). The Keycloak test checks the realm against `auth.Role`, and startup checks the proto roles in use.
 - **`v1` gets a breaking edit only with the owner's approval and while it has no clients, and the next PR removes the `buf.yaml` exception** (§4). Review: the guardrail flag marks any change to `buf.yaml`.
 
+## Go style (#86; the rules are in `docs/guides/go-style.md`)
+Checked: `varnamelen` in golangci-lint flags short names outside the guide's list, and archtest's
+`TestParametersTypedSeparately` flags parameters and named results that share one type.
+- **Names varnamelen can't judge.** Review: the rules lens. `varnamelen` goes by length and distance, and its
+  allow-list by name alone, so these pass: an unclear name of three letters or more, a short name used only on the
+  next line, a short struct field, and an allowed short name holding something other than what the guide's table
+  says. A `//nolint:varnamelen` is allowed with a reason (the guide), and review judges the reason.
+
 ## Docs site (#23; the rules are in the brigade-review rules lens)
 Checked: CI builds the site in strict mode (broken links and anchors, pages missing from the navigation), parses
 every Mermaid diagram (`task docs:diagrams`), fails if `docs/adr/timeline.md` is stale (`task lint`), and archtest

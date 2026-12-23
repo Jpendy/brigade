@@ -10,19 +10,19 @@ import (
 // env is a fake environment for parse.
 type env map[string]string
 
-func (e env) lookup(k string) (string, bool) {
-	v, ok := e[k]
-	return v, ok
+func (e env) lookup(name string) (string, bool) {
+	value, ok := e[name]
+	return value, ok
 }
 
 // required is an environment with a value for every required setting, with changes on top.
 func required(changes env) env {
-	e := env{
+	environment := env{
 		"DATABASE_URL": "postgres://db/x", "AUTH_ISSUER": "http://id.test/realms/x",
 		"AUTH_AUDIENCE": "api", "AUTH_JWKS_URL": "https://id.test/keys",
 	}
-	maps.Copy(e, changes)
-	return e
+	maps.Copy(environment, changes)
+	return environment
 }
 
 func TestParseDefaults(t *testing.T) {
@@ -77,15 +77,15 @@ func TestParseNamesEveryBadSetting(t *testing.T) {
 			want: []string{`PORT "0"`, "DATABASE_URL is required", `LOG_LEVEL "loud"`},
 		},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, err := parse(tt.env.lookup)
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := parse(testCase.env.lookup)
 			if err == nil {
 				t.Fatal("want an error, got nil")
 			}
-			for _, w := range tt.want {
-				if !strings.Contains(err.Error(), w) {
-					t.Errorf("error %q does not mention %q", err, w)
+			for _, wantText := range testCase.want {
+				if !strings.Contains(err.Error(), wantText) {
+					t.Errorf("error %q does not mention %q", err, wantText)
 				}
 			}
 		})

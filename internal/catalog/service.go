@@ -47,12 +47,12 @@ type MenuItem struct {
 // Service is the catalog's service layer (ADR-0003, ADR-0006): plain Go types in and out, no HTTP or JSON.
 // Its exported methods are the API that cataloghttp and other domains call.
 type Service struct {
-	q *catalogdb.Queries
+	queries *catalogdb.Queries
 }
 
 // New returns a Service that reads from pool.
 func New(pool *pgxpool.Pool) *Service {
-	return &Service{q: catalogdb.New(pool)}
+	return &Service{queries: catalogdb.New(pool)}
 }
 
 // AvailableItems returns the items in ids that belong to the restaurant and are available, keyed by ID.
@@ -61,7 +61,7 @@ func (s *Service) AvailableItems(ctx context.Context, restaurantID uuid.UUID, id
 	if _, err := s.restaurant(ctx, restaurantID); err != nil {
 		return nil, err
 	}
-	rows, err := s.q.ListAvailableItemsByID(ctx, catalogdb.ListAvailableItemsByIDParams{RestaurantID: restaurantID, Ids: ids})
+	rows, err := s.queries.ListAvailableItemsByID(ctx, catalogdb.ListAvailableItemsByIDParams{RestaurantID: restaurantID, Ids: ids})
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +74,7 @@ func (s *Service) AvailableItems(ctx context.Context, restaurantID uuid.UUID, id
 
 // Restaurants returns every restaurant.
 func (s *Service) Restaurants(ctx context.Context) ([]Restaurant, error) {
-	rows, err := s.q.ListRestaurants(ctx)
+	rows, err := s.queries.ListRestaurants(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -88,23 +88,23 @@ func (s *Service) Restaurants(ctx context.Context) ([]Restaurant, error) {
 // Menu returns the restaurant and its available items.
 // Two queries, not a join: a missing restaurant is ErrRestaurantNotFound, and an empty menu is just empty.
 func (s *Service) Menu(ctx context.Context, restaurantID uuid.UUID) (Menu, error) {
-	r, err := s.restaurant(ctx, restaurantID)
+	restaurant, err := s.restaurant(ctx, restaurantID)
 	if err != nil {
 		return Menu{}, err
 	}
-	rows, err := s.q.ListAvailableMenuItems(ctx, restaurantID)
+	rows, err := s.queries.ListAvailableMenuItems(ctx, restaurantID)
 	if err != nil {
 		return Menu{}, err
 	}
-	m := Menu{Restaurant: r, Items: make([]MenuItem, 0, len(rows))}
+	menu := Menu{Restaurant: restaurant, Items: make([]MenuItem, 0, len(rows))}
 	for _, row := range rows {
-		m.Items = append(m.Items, MenuItem(row))
+		menu.Items = append(menu.Items, MenuItem(row))
 	}
-	return m, nil
+	return menu, nil
 }
 
 func (s *Service) restaurant(ctx context.Context, id uuid.UUID) (Restaurant, error) {
-	row, err := s.q.GetRestaurant(ctx, id)
+	row, err := s.queries.GetRestaurant(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Restaurant{}, ErrRestaurantNotFound
 	}

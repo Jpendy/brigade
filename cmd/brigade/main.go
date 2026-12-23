@@ -38,9 +38,9 @@ func main() {
 // setupLogging makes JSON logs with the request ID the default from the first line on (ADR-0007 §3): code that logs
 // through slog's package functions, such as httpjson, gets them too. The level comes from config, which can fail, so it
 // starts at info and run sets it once config loads.
-func setupLogging(w io.Writer) (*slog.Logger, *slog.LevelVar) {
+func setupLogging(output io.Writer) (*slog.Logger, *slog.LevelVar) {
 	level := new(slog.LevelVar)
-	logger := slog.New(httpmw.NewLogHandler(slog.NewJSONHandler(w, &slog.HandlerOptions{Level: level})))
+	logger := slog.New(httpmw.NewLogHandler(slog.NewJSONHandler(output, &slog.HandlerOptions{Level: level})))
 	slog.SetDefault(logger)
 	return logger, level
 }
@@ -119,9 +119,9 @@ func newHandler(logger *slog.Logger, pool *pgxpool.Pool, verifier *auth.Verifier
 		return nil, err
 	}
 	api := http.NewServeMux()
-	cat := catalog.New(pool)
-	cataloghttp.Register(api, cat)
-	ordershttp.Register(api, orders.New(pool, cat))
+	catalogService := catalog.New(pool)
+	cataloghttp.Register(api, catalogService)
+	ordershttp.Register(api, orders.New(pool, catalogService))
 
 	mux := newMux(pool)
 	mux.Handle("/", httpmw.Auth(policy, verifier, api))
@@ -131,21 +131,21 @@ func newHandler(logger *slog.Logger, pool *pgxpool.Pool, verifier *auth.Verifier
 // serverProtocols is HTTP/1.1, for curl and the health probes, plus HTTP/2 without TLS (h2c), which gRPC needs
 // (ADR-0008). The service doesn't serve TLS itself; the gateway in front of it will (roadmap tooling order).
 func serverProtocols() *http.Protocols {
-	p := new(http.Protocols)
-	p.SetHTTP1(true)
-	p.SetUnencryptedHTTP2(true)
-	return p
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+	return protocols
 }
 
-// chain wraps h in the middleware every route runs through, outermost first (ADR-0007):
+// chain wraps handler in the middleware every route runs through, outermost first (ADR-0007):
 //   - RequestID first, so every log line after it, the access log's included, carries the request ID;
 //   - AccessLog outside Recover, so it logs the 500 a panic turns into;
 //   - Recover innermost, around the routes.
 //
 // Connect handlers are plain http.Handlers on the mux, so the chain wraps them unchanged (ADR-0008). OpenTelemetry's
 // otelhttp (phase 1) goes outermost.
-func chain(logger *slog.Logger, h http.Handler) http.Handler {
-	return httpmw.RequestID(httpmw.AccessLog(logger, httpmw.Recover(logger, h)))
+func chain(logger *slog.Logger, handler http.Handler) http.Handler {
+	return httpmw.RequestID(httpmw.AccessLog(logger, httpmw.Recover(logger, handler)))
 }
 
 // newMux holds the health checks. It takes a pinger so the unit test can fake the database.

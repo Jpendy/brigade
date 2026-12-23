@@ -33,8 +33,8 @@ type Caller struct {
 	Roles []Role
 }
 
-// HasRole reports whether the caller has role r.
-func (c Caller) HasRole(r Role) bool { return slices.Contains(c.Roles, r) }
+// HasRole reports whether the caller has the given role.
+func (c Caller) HasRole(role Role) bool { return slices.Contains(c.Roles, role) }
 
 // callerKey is the context key for the caller.
 type callerKey struct{}
@@ -68,7 +68,7 @@ type Verifier struct {
 // NewVerifier returns a Verifier for tokens from issuer that are meant for audience. It fetches the public keys from
 // jwksURL on the first token and again when a token names a key it doesn't have, so the service starts without Keycloak
 // and a key rotation needs no restart.
-func NewVerifier(ctx context.Context, issuer, audience, jwksURL string) *Verifier {
+func NewVerifier(ctx context.Context, issuer string, audience string, jwksURL string) *Verifier {
 	// go-oidc takes its HTTP client from the context. The default client has no timeout.
 	ctx = oidc.ClientContext(ctx, &http.Client{Timeout: 5 * time.Second})
 	return &Verifier{issuer: issuer, keys: oidc.NewRemoteKeySet(ctx, jwksURL), config: &oidc.Config{

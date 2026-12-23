@@ -28,12 +28,12 @@ import (
 func TestServiceAgainstPostgres(t *testing.T) {
 	pool := testdb.Start(t)
 	testdb.Seed(t, pool)
-	kc := authtest.Start(t)
-	h, err := newHandler(slog.New(slog.DiscardHandler), pool, auth.NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, kc.URL))
+	keycloak := authtest.Start(t)
+	handler, err := newHandler(slog.New(slog.DiscardHandler), pool, auth.NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, keycloak.URL))
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewUnstartedServer(h)
+	srv := httptest.NewUnstartedServer(handler)
 	srv.Config.Protocols = serverProtocols()
 	srv.Config.ErrorLog = log.New(failOnWrite{t}, "", 0)
 	srv.Start()
@@ -79,7 +79,7 @@ func TestServiceAgainstPostgres(t *testing.T) {
 
 		// InvalidArgument comes from the orders handler; an unregistered service would be Unimplemented.
 		_, err = ordersv1connect.NewOrderServiceClient(client, srv.URL, connect.WithGRPC()).
-			GetOrder(t.Context(), withToken(kc.Token(t, nil), &ordersv1.GetOrderRequest{OrderId: "not-a-uuid"}))
+			GetOrder(t.Context(), withToken(keycloak.Token(t, nil), &ordersv1.GetOrderRequest{OrderId: "not-a-uuid"}))
 		wantCode(t, err, connect.CodeInvalidArgument)
 	})
 
@@ -97,22 +97,22 @@ func TestServiceAgainstPostgres(t *testing.T) {
 				t.Errorf("the catalog without a token: %v", err)
 			}
 
-			valid := kc.Token(t, nil)
+			valid := keycloak.Token(t, nil)
 			// A courier's claims under the customer token's signature.
 			tampered := strings.Split(valid, ".")
-			tampered[1] = strings.Split(kc.Token(t, map[string]any{"roles": []string{"customer", "courier"}}), ".")[1]
-			for _, tt := range []struct {
+			tampered[1] = strings.Split(keycloak.Token(t, map[string]any{"roles": []string{"customer", "courier"}}), ".")[1]
+			for _, testCase := range []struct {
 				name, token string
 				want        connect.Code
 			}{
 				{"no token", "", connect.CodeUnauthenticated},
-				{"expired", kc.Token(t, map[string]any{"exp": time.Now().Add(-time.Second).Unix()}), connect.CodeUnauthenticated},
+				{"expired", keycloak.Token(t, map[string]any{"exp": time.Now().Add(-time.Second).Unix()}), connect.CodeUnauthenticated},
 				{"tampered", strings.Join(tampered, "."), connect.CodeUnauthenticated},
-				{"wrong role", kc.Token(t, map[string]any{"roles": []string{"courier"}}), connect.CodePermissionDenied},
+				{"wrong role", keycloak.Token(t, map[string]any{"roles": []string{"courier"}}), connect.CodePermissionDenied},
 			} {
-				t.Run(tt.name, func(t *testing.T) {
-					_, err := orders.PlaceOrder(t.Context(), withToken(tt.token, order))
-					wantCode(t, err, tt.want)
+				t.Run(testCase.name, func(t *testing.T) {
+					_, err := orders.PlaceOrder(t.Context(), withToken(testCase.token, order))
+					wantCode(t, err, testCase.want)
 				})
 			}
 
@@ -127,7 +127,7 @@ func TestServiceAgainstPostgres(t *testing.T) {
 			if _, err := orders.GetOrder(t.Context(), withToken(valid, get)); err != nil {
 				t.Errorf("the customer's own order: %v", err)
 			}
-			other := kc.Token(t, map[string]any{"sub": "01938a10-0000-7000-8000-000000001009"})
+			other := keycloak.Token(t, map[string]any{"sub": "01938a10-0000-7000-8000-000000001009"})
 			_, err = orders.GetOrder(t.Context(), withToken(other, get))
 			wantCode(t, err, connect.CodeNotFound)
 		})
@@ -138,9 +138,9 @@ func TestServiceAgainstPostgres(t *testing.T) {
 // here fails the test: main logs each one at ERROR.
 type failOnWrite struct{ t *testing.T }
 
-func (f failOnWrite) Write(p []byte) (int, error) {
-	f.t.Errorf("the server logged an error: %s", p)
-	return len(p), nil
+func (f failOnWrite) Write(data []byte) (int, error) {
+	f.t.Errorf("the server logged an error: %s", data)
+	return len(data), nil
 }
 
 // withToken is a request that carries token, if there is one.
@@ -154,8 +154,8 @@ func withToken[T any](token string, msg *T) *connect.Request[T] {
 
 func wantCode(t *testing.T, err error, want connect.Code) {
 	t.Helper()
-	var ce *connect.Error
-	if !errors.As(err, &ce) || ce.Code() != want {
+	var connectErr *connect.Error
+	if !errors.As(err, &connectErr) || connectErr.Code() != want {
 		t.Errorf("err = %v, want code %v", err, want)
 	}
 }

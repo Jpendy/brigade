@@ -17,31 +17,31 @@ import (
 
 func TestVerifyReturnsCaller(t *testing.T) {
 	key := authtest.NewKey(t, "a")
-	kc := authtest.Start(t, key)
-	v := NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, kc.URL)
+	keycloak := authtest.Start(t, key)
+	verifier := NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, keycloak.URL)
 
 	roles := map[string]any{"roles": []string{"customer", "courier"}}
 	for range 2 {
-		c, err := v.Verify(t.Context(), kc.Token(t, roles))
+		caller, err := verifier.Verify(t.Context(), keycloak.Token(t, roles))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if c.ID.String() != authtest.Subject || !slices.Equal(c.Roles, []Role{RoleCustomer, RoleCourier}) {
-			t.Errorf("caller = %+v", c)
+		if caller.ID.String() != authtest.Subject || !slices.Equal(caller.Roles, []Role{RoleCustomer, RoleCourier}) {
+			t.Errorf("caller = %+v", caller)
 		}
-		if !c.HasRole(RoleCourier) || c.HasRole(RoleRestaurant) {
-			t.Errorf("HasRole doesn't match the roles %v", c.Roles)
+		if !caller.HasRole(RoleCourier) || caller.HasRole(RoleRestaurant) {
+			t.Errorf("HasRole doesn't match the roles %v", caller.Roles)
 		}
 	}
-	if kc.Fetches.Load() != 1 {
-		t.Errorf("fetched the keys %d times for 2 tokens, want 1: a cached key must work without Keycloak (ADR-0011 §2)", kc.Fetches.Load())
+	if keycloak.Fetches.Load() != 1 {
+		t.Errorf("fetched the keys %d times for 2 tokens, want 1: a cached key must work without Keycloak (ADR-0011 §2)", keycloak.Fetches.Load())
 	}
 }
 
 func TestVerifyRejects(t *testing.T) {
 	key := authtest.NewKey(t, "a")
-	kc := authtest.Start(t, key)
-	v := NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, kc.URL)
+	keycloak := authtest.Start(t, key)
+	verifier := NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, keycloak.URL)
 
 	valid := authtest.Sign(t, jose.RS256, key, authtest.Claims(nil))
 	// Another token's claims under the valid token's signature.
@@ -60,17 +60,17 @@ func TestVerifyRejects(t *testing.T) {
 		{"subject not a UUID", authtest.Sign(t, jose.RS256, key, authtest.Claims(map[string]any{"sub": "jake"})), "not a UUID"},
 		{"not a token", "nonsense", "malformed"},
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			_, err := v.Verify(t.Context(), tt.token)
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := verifier.Verify(t.Context(), testCase.token)
 			if err == nil {
 				t.Fatal("want an error, got nil")
 			}
 			if errors.Is(err, ErrKeysUnavailable) {
 				t.Errorf("error %q is ErrKeysUnavailable, but the keys were fetched", err)
 			}
-			if !strings.Contains(err.Error(), tt.want) {
-				t.Errorf("error %q does not mention %q", err, tt.want)
+			if !strings.Contains(err.Error(), testCase.want) {
+				t.Errorf("error %q does not mention %q", err, testCase.want)
 			}
 		})
 	}
@@ -79,16 +79,16 @@ func TestVerifyRejects(t *testing.T) {
 // TestVerifyFetchesRotatedKey checks that a token signed with a new key works without a restart.
 func TestVerifyFetchesRotatedKey(t *testing.T) {
 	old, next := authtest.NewKey(t, "old"), authtest.NewKey(t, "next")
-	kc := authtest.Start(t, old)
-	v := NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, kc.URL)
-	if _, err := v.Verify(t.Context(), authtest.Sign(t, jose.RS256, old, authtest.Claims(nil))); err != nil {
+	keycloak := authtest.Start(t, old)
+	verifier := NewVerifier(t.Context(), authtest.Issuer, authtest.Audience, keycloak.URL)
+	if _, err := verifier.Verify(t.Context(), authtest.Sign(t, jose.RS256, old, authtest.Claims(nil))); err != nil {
 		t.Fatal(err)
 	}
 
-	kc.Keys = []jose.JSONWebKey{next, old}
-	for _, k := range []jose.JSONWebKey{next, old} {
-		if _, err := v.Verify(t.Context(), authtest.Sign(t, jose.RS256, k, authtest.Claims(nil))); err != nil {
-			t.Errorf("key %s: %v", k.KeyID, err)
+	keycloak.Keys = []jose.JSONWebKey{next, old}
+	for _, signingKey := range []jose.JSONWebKey{next, old} {
+		if _, err := verifier.Verify(t.Context(), authtest.Sign(t, jose.RS256, signingKey, authtest.Claims(nil))); err != nil {
+			t.Errorf("key %s: %v", signingKey.KeyID, err)
 		}
 	}
 }
