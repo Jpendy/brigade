@@ -394,7 +394,7 @@ func leakedRows(fset *token.FileSet, file *ast.File) []string {
 	}
 	fileName := filepath.Base(fset.Position(file.Package).Filename)
 	var found []string
-	var flag func(n ast.Node)
+	var flag func(node ast.Node)
 	flag = func(node ast.Node) {
 		ast.Inspect(node, func(child ast.Node) bool {
 			switch child := child.(type) {
