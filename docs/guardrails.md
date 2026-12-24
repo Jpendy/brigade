@@ -3,7 +3,7 @@
 The ADR rules with no check yet: why, and the ticket that will add one. What belongs here, and when entries change, is ADR-0004 §2.
 
 ## Layers (ADR-0001 §2)
-Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package plus the architecture tests, squawk on the migration, or buf lint and the stale-code check on a `.proto` file, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`. Secret scanning and push protection, ADR-0009 §4; read with `gh api repos/Jpendy/brigade --jq .security_and_analysis`. Dependabot alerts, ADR-0009 §1; `gh api repos/Jpendy/brigade/vulnerability-alerts` answers 204 when on, 404 when off). Git hooks: undecided.
+Built: the editor (VS Code, `.vscode/`: the compiler through gopls as you type, and golangci-lint with `.golangci.yml` on save; squawk isn't there because its extension ignores `.squawk.toml`, #39), Claude hooks (`.claude/settings.json`: after each edit, golangci-lint on the Go package plus the architecture tests, squawk on the migration, or buf lint and the stale-code check on a `.proto` file, from `tools/claudehook`; plus the gopls-lsp plugin), CI, and GitHub repo settings (Actions must be pinned to full commit SHAs, `sha_pinning_required`, ADR-0001 §2; read with `gh api repos/Jpendy/brigade/actions/permissions`. Secret scanning and push protection, ADR-0009 §4; read with `gh api repos/Jpendy/brigade --jq .security_and_analysis`. Dependabot alerts, ADR-0009 §1; `gh api repos/Jpendy/brigade/vulnerability-alerts` answers 204 when on, 404 when off). Git hooks: undecided.
 
 ## ADR-0001: How we build
 - **The tier table: who writes each tier and how deeply the owner reviews it** (§1, kept by ADR-0005 §1). Review and the owner: no reasonable automated check.
@@ -14,7 +14,7 @@ Built: the compiler in the editor (gopls), Claude hooks (`.claude/settings.json`
 - **Mutation testing** (§2). Not built yet, arrives in P2 with the ledger (`docs/roadmap.md`).
 - **Signed images** (§2). Not built yet, no phase yet.
 - **Test each behavior at the lowest level that can catch it** (§3). Review: the tests lens; no reasonable automated check.
-- **One config per check, run at every layer** (§2). Review. Met today because the main CI job and the Claude hook only call `task`, and the flag job runs the scripts in `.github/guardrail-flag/`, whose self-tests `task test` runs (the flag job uses the runner's jq; the self-tests use the jq pinned in `mise.toml`); the flag marks any PR that changes a CI workflow.
+- **One config per check, run at every layer** (§2). Review. Met today because the main CI job and the Claude hook only call `task`; the editor runs the mise-pinned golangci-lint itself, not through `task`, with `go.lintFlags` set empty, so it finds `.golangci.yml` by golangci-lint's own lookup (#39); and the flag job runs the scripts in `.github/guardrail-flag/`, whose self-tests `task test` runs (the flag job uses the runner's jq; the self-tests use the jq pinned in `mise.toml`); the flag marks any PR that changes a CI workflow.
 
 ## ADR-0002: Data access
 - **No cross-schema SQL** (§2): sqlc reads the whole schema, so another domain's SQL could still name `catalog.*` tables. The schema prefix makes it visible in review. A check arrives with the first outpost (phase 4), when a domain may move to its own database.

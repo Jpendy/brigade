@@ -1,0 +1,11 @@
+{
+  // The editor layer (ADR-0001 §2): the same golangci-lint and .golangci.yml as task lint and CI, run on save.
+  // golangci-lint-v2 makes the Go extension pass v2 flags, but it then looks for a binary of that name; alternateTools
+  // points it at mise's golangci-lint, found on PATH through mise's shims folder or the mise extension.
+  // The extension searches GOBIN and GOPATH/bin before PATH, so no golangci-lint may be installed there.
+  "go.lintTool": "golangci-lint-v2",
+  "go.alternateTools": { "golangci-lint-v2": "golangci-lint" },
+  // Empty, so a user-level go.lintFlags can't change what runs here.
+  "go.lintFlags": [],
+  "go.lintOnSave": "package"
+}

@@ -22,6 +22,7 @@ mise.local.toml
 .github/workflows/ci.yml
 .github/guardrail-flag/match.sh
 .claude/settings.json
+.vscode/settings.json
 internal/archtest/arch_test.go
 internal/archtest/api/orders.txt
 internal/archtest/api/catalog.txt
@@ -56,6 +57,7 @@ sub/mise.toml
 internal/archtestx/a.go
 tools/adrtimelinex/a.go
 .claudex
+.vscodex
 docs/guardrails.md
 proto/brigade/orders/v1/orders.proto
 cmd/brigade/main.go
@@ -81,6 +83,7 @@ mise.local.toml
 .github/workflows/ci.yml
 .github/guardrail-flag/match.sh
 .claude/settings.json
+.vscode/settings.json
 internal/archtest/arch_test.go
 internal/archtest/api/README.md
 internal/archtest/apix/orders.txt
