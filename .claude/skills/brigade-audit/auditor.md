@@ -4,7 +4,7 @@ Follow `.claude/skills/brigade-review/reviewer.md`, with these changes. You audi
 
 ## What to read (replaces reviewer.md's)
 
-- **The audit ticket:** `gh issue view <number> --comments`, for context only. Unlike a review, the audit has no scope rule: findings anywhere in the repo count.
+- **The audit ticket:** `gh issue view <number>`, then `gh issue view <number> --comments` (only the comments), for context only. Unlike a review, the audit has no scope rule: findings anywhere in the repo count.
 - **The rules:** `CLAUDE.md`, every file in `docs/adr/`, and `docs/roadmap.md`.
 - **The code:** every file your lens covers from `git ls-files --cached --others --exclude-standard` (tracked files plus new ones not yet committed), read in full. Where reviewer.md and your lens file say "the change" or "the diff", read "the repo".
 - **History, where your lens needs it:** `git log`, closed issues (`gh issue list --state closed`) and merged PRs (`gh pr list --state merged`), with their comments. Read history to learn why something is the way it is, not to re-review old PRs.
