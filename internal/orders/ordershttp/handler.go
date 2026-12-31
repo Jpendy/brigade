@@ -124,7 +124,7 @@ func requiredID(field string, value string) (uuid.UUID, error) {
 }
 
 func toOrder(order orders.Order) *ordersv1.Order {
-	out := &ordersv1.Order{
+	msg := &ordersv1.Order{
 		Id:            order.ID.String(),
 		CustomerId:    order.CustomerID.String(),
 		RestaurantId:  order.RestaurantID.String(),
@@ -133,11 +133,11 @@ func toOrder(order orders.Order) *ordersv1.Order {
 		Items:         make([]*ordersv1.OrderLine, 0, len(order.Items)),
 	}
 	for _, line := range order.Items {
-		out.Items = append(out.Items, &ordersv1.OrderLine{
+		msg.Items = append(msg.Items, &ordersv1.OrderLine{
 			MenuItemId: line.MenuItemID.String(), Name: line.Name, UnitPriceCents: line.UnitPriceCents, Quantity: line.Quantity,
 		})
 	}
-	return out
+	return msg
 }
 
 // connectError maps the service's errors to Connect codes, in one place for the domain (#25). Anything unexpected
