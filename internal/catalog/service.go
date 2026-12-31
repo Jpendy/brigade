@@ -78,11 +78,11 @@ func (s *Service) Restaurants(ctx context.Context) ([]Restaurant, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := make([]Restaurant, 0, len(rows))
+	restaurants := make([]Restaurant, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, Restaurant(row))
+		restaurants = append(restaurants, Restaurant(row))
 	}
-	return out, nil
+	return restaurants, nil
 }
 
 // Menu returns the restaurant and its available items.

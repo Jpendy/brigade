@@ -44,11 +44,11 @@ func (h *handler) ListRestaurants(
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
-	out := &catalogv1.ListRestaurantsResponse{Restaurants: make([]*catalogv1.Restaurant, 0, len(restaurants))}
+	resp := &catalogv1.ListRestaurantsResponse{Restaurants: make([]*catalogv1.Restaurant, 0, len(restaurants))}
 	for _, restaurant := range restaurants {
-		out.Restaurants = append(out.Restaurants, toRestaurant(restaurant))
+		resp.Restaurants = append(resp.Restaurants, toRestaurant(restaurant))
 	}
-	return connect.NewResponse(out), nil
+	return connect.NewResponse(resp), nil
 }
 
 func (h *handler) GetMenu(
@@ -62,13 +62,13 @@ func (h *handler) GetMenu(
 	if err != nil {
 		return nil, connectError(ctx, err)
 	}
-	out := &catalogv1.GetMenuResponse{Restaurant: toRestaurant(menu.Restaurant), Items: make([]*catalogv1.MenuItem, 0, len(menu.Items))}
+	resp := &catalogv1.GetMenuResponse{Restaurant: toRestaurant(menu.Restaurant), Items: make([]*catalogv1.MenuItem, 0, len(menu.Items))}
 	for _, item := range menu.Items {
-		out.Items = append(out.Items, &catalogv1.MenuItem{
+		resp.Items = append(resp.Items, &catalogv1.MenuItem{
 			Id: item.ID.String(), Name: item.Name, Description: item.Description, PriceCents: item.PriceCents,
 		})
 	}
-	return connect.NewResponse(out), nil
+	return connect.NewResponse(resp), nil
 }
 
 func toRestaurant(restaurant catalog.Restaurant) *catalogv1.Restaurant {
