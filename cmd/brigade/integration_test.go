@@ -113,6 +113,8 @@ func TestServiceAgainstPostgres(t *testing.T) {
 				t.Run(testCase.name, func(t *testing.T) {
 					_, err := orders.PlaceOrder(t.Context(), withToken(testCase.token, order))
 					wantCode(t, err, testCase.want)
+					_, err = orders.ListOrders(t.Context(), withToken(testCase.token, &ordersv1.ListOrdersRequest{}))
+					wantCode(t, err, testCase.want)
 				})
 			}
 
@@ -130,6 +132,10 @@ func TestServiceAgainstPostgres(t *testing.T) {
 			other := keycloak.Token(t, map[string]any{"sub": "01938a10-0000-7000-8000-000000001009"})
 			_, err = orders.GetOrder(t.Context(), withToken(other, get))
 			wantCode(t, err, connect.CodeNotFound)
+
+			if _, err := orders.ListOrders(t.Context(), withToken(valid, &ordersv1.ListOrdersRequest{})); err != nil {
+				t.Errorf("the customer's own list: %v", err)
+			}
 		})
 	}
 }

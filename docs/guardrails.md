@@ -72,7 +72,7 @@ Built: the editor (VS Code, `.vscode/`: the compiler through gopls as you type, 
 
 ## ADR-0011: Auth decisions
 - **Only the health checks are outside auth** (§2). Review: `TestMethodAccess` sees proto methods, not a plain route on the outer mux, and `http.ServeMux` can't list its routes.
-- **The service checks who owns the data, and another caller's data is `NOT_FOUND`** (§3). Review: no check knows which data has an owner. The orders and integration tests cover `GetOrder`.
+- **The service checks who owns the data, and another caller's data is `NOT_FOUND`** (§3). Review: no check knows which data has an owner. The orders tests cover `GetOrder` and `ListOrders`; the integration test also covers `GetOrder`.
 - **The roles a method allows are the right ones** (§1). Review: `TestMethodAccess` pins only the methods that need no login. A changed role shows in the `.proto` diff.
 - **The realm, `auth.Role` and the proto enum name the same roles** (Consequences). The Keycloak test checks the realm against `auth.Role`, and startup checks the proto roles in use.
 - **`v1` gets a breaking edit only with the owner's approval and while it has no clients, and the next PR removes the `buf.yaml` exception** (§4). Review: the guardrail flag marks any change to `buf.yaml`.
