@@ -12,6 +12,7 @@ The orders customers place and the lines in them. It owns the `orders` schema in
 |---|---|---|
 | `PlaceOrder` | Customers | The placed order, priced from the menu |
 | `GetOrder` | Customers | One of the caller's orders, with its lines; `NOT_FOUND` if there's none, or if it's another customer's |
+| `ListOrders` | Customers | The caller's newest 50 orders with their lines, newest first. Older ones are left out: there's no paging yet |
 
 The customer is always the one the access token names, never a field in the request
 ([ADR-0011](../adr/0011-auth-decisions.md)).
@@ -27,6 +28,7 @@ missing restaurant is `NOT_FOUND`, and items the restaurant can't sell are `FAIL
 |---|---|
 | `Place` | Prices each line from the [catalog](catalog.md)'s current menu, then saves the order and its lines in one transaction. Fails with `UnavailableError` if any item is missing, unavailable or on another restaurant's menu. |
 | `Get` | The customer's order and its lines, or `ErrOrderNotFound` |
+| `List` | The customer's newest 50 orders and their lines, newest first. None is an empty list, not an error |
 
 ## Rules
 

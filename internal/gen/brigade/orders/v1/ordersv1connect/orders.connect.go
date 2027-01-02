@@ -39,6 +39,8 @@ const (
 	OrderServicePlaceOrderProcedure = "/brigade.orders.v1.OrderService/PlaceOrder"
 	// OrderServiceGetOrderProcedure is the fully-qualified name of the OrderService's GetOrder RPC.
 	OrderServiceGetOrderProcedure = "/brigade.orders.v1.OrderService/GetOrder"
+	// OrderServiceListOrdersProcedure is the fully-qualified name of the OrderService's ListOrders RPC.
+	OrderServiceListOrdersProcedure = "/brigade.orders.v1.OrderService/ListOrders"
 )
 
 // OrderServiceClient is a client for the brigade.orders.v1.OrderService service.
@@ -51,6 +53,8 @@ type OrderServiceClient interface {
 	// GetOrder returns one of the caller's orders with its lines. NOT_FOUND if no order has the ID, or if it is another
 	// customer's.
 	GetOrder(context.Context, *connect.Request[v1.GetOrderRequest]) (*connect.Response[v1.GetOrderResponse], error)
+	// ListOrders returns the caller's newest 50 orders with their lines, newest first.
+	ListOrders(context.Context, *connect.Request[v1.ListOrdersRequest]) (*connect.Response[v1.ListOrdersResponse], error)
 }
 
 // NewOrderServiceClient constructs a client for the brigade.orders.v1.OrderService service. By
@@ -77,6 +81,13 @@ func NewOrderServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 			connect.WithClientOptions(opts...),
 		),
+		listOrders: connect.NewClient[v1.ListOrdersRequest, v1.ListOrdersResponse](
+			httpClient,
+			baseURL+OrderServiceListOrdersProcedure,
+			connect.WithSchema(orderServiceMethods.ByName("ListOrders")),
+			connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -84,6 +95,7 @@ func NewOrderServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 type orderServiceClient struct {
 	placeOrder *connect.Client[v1.PlaceOrderRequest, v1.PlaceOrderResponse]
 	getOrder   *connect.Client[v1.GetOrderRequest, v1.GetOrderResponse]
+	listOrders *connect.Client[v1.ListOrdersRequest, v1.ListOrdersResponse]
 }
 
 // PlaceOrder calls brigade.orders.v1.OrderService.PlaceOrder.
@@ -96,6 +108,11 @@ func (c *orderServiceClient) GetOrder(ctx context.Context, req *connect.Request[
 	return c.getOrder.CallUnary(ctx, req)
 }
 
+// ListOrders calls brigade.orders.v1.OrderService.ListOrders.
+func (c *orderServiceClient) ListOrders(ctx context.Context, req *connect.Request[v1.ListOrdersRequest]) (*connect.Response[v1.ListOrdersResponse], error) {
+	return c.listOrders.CallUnary(ctx, req)
+}
+
 // OrderServiceHandler is an implementation of the brigade.orders.v1.OrderService service.
 type OrderServiceHandler interface {
 	// PlaceOrder prices the items from the catalog and saves the order in one transaction. The order belongs to the
@@ -106,6 +123,8 @@ type OrderServiceHandler interface {
 	// GetOrder returns one of the caller's orders with its lines. NOT_FOUND if no order has the ID, or if it is another
 	// customer's.
 	GetOrder(context.Context, *connect.Request[v1.GetOrderRequest]) (*connect.Response[v1.GetOrderResponse], error)
+	// ListOrders returns the caller's newest 50 orders with their lines, newest first.
+	ListOrders(context.Context, *connect.Request[v1.ListOrdersRequest]) (*connect.Response[v1.ListOrdersResponse], error)
 }
 
 // NewOrderServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -128,12 +147,21 @@ func NewOrderServiceHandler(svc OrderServiceHandler, opts ...connect.HandlerOpti
 		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
 		connect.WithHandlerOptions(opts...),
 	)
+	orderServiceListOrdersHandler := connect.NewUnaryHandler(
+		OrderServiceListOrdersProcedure,
+		svc.ListOrders,
+		connect.WithSchema(orderServiceMethods.ByName("ListOrders")),
+		connect.WithIdempotency(connect.IdempotencyNoSideEffects),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/brigade.orders.v1.OrderService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case OrderServicePlaceOrderProcedure:
 			orderServicePlaceOrderHandler.ServeHTTP(w, r)
 		case OrderServiceGetOrderProcedure:
 			orderServiceGetOrderHandler.ServeHTTP(w, r)
+		case OrderServiceListOrdersProcedure:
+			orderServiceListOrdersHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -149,4 +177,8 @@ func (UnimplementedOrderServiceHandler) PlaceOrder(context.Context, *connect.Req
 
 func (UnimplementedOrderServiceHandler) GetOrder(context.Context, *connect.Request[v1.GetOrderRequest]) (*connect.Response[v1.GetOrderResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("brigade.orders.v1.OrderService.GetOrder is not implemented"))
+}
+
+func (UnimplementedOrderServiceHandler) ListOrders(context.Context, *connect.Request[v1.ListOrdersRequest]) (*connect.Response[v1.ListOrdersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("brigade.orders.v1.OrderService.ListOrders is not implemented"))
 }

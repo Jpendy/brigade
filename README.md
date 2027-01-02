@@ -34,3 +34,18 @@ task docs:serve  # the docs site at http://127.0.0.1:8000/brigade/
 ```
 
 `task --list` shows every task. CI runs the same tasks.
+
+## While you're coding
+
+Quick checks for one step at a time, run from the repo root:
+
+```sh
+sqlc compile     # check the SQL queries without writing files
+buf lint         # check the .proto files
+task generate    # write the Go code from the SQL and the .proto files
+go build ./...   # check that everything compiles
+go test -run TestName -v ./internal/orders/...   # run one test and show its output
+```
+
+A test that starts Postgres needs `POSTGRES_IMAGE`. `task test` sets it. To run one on its own, set it once per
+terminal, with `PG_VERSION` from `Taskfile.yml`: `export POSTGRES_IMAGE=postgres:<PG_VERSION>-alpine`.

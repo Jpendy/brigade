@@ -266,6 +266,86 @@ func (x *GetOrderResponse) GetOrder() *Order {
 	return nil
 }
 
+type ListOrdersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOrdersRequest) Reset() {
+	*x = ListOrdersRequest{}
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOrdersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOrdersRequest) ProtoMessage() {}
+
+func (x *ListOrdersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOrdersRequest.ProtoReflect.Descriptor instead.
+func (*ListOrdersRequest) Descriptor() ([]byte, []int) {
+	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{5}
+}
+
+type ListOrdersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Orders        []*Order               `protobuf:"bytes,1,rep,name=orders,proto3" json:"orders,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOrdersResponse) Reset() {
+	*x = ListOrdersResponse{}
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOrdersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOrdersResponse) ProtoMessage() {}
+
+func (x *ListOrdersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOrdersResponse.ProtoReflect.Descriptor instead.
+func (*ListOrdersResponse) Descriptor() ([]byte, []int) {
+	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ListOrdersResponse) GetOrders() []*Order {
+	if x != nil {
+		return x.Orders
+	}
+	return nil
+}
+
 type Order struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A UUID.
@@ -282,7 +362,7 @@ type Order struct {
 
 func (x *Order) Reset() {
 	*x = Order{}
-	mi := &file_brigade_orders_v1_orders_proto_msgTypes[5]
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -294,7 +374,7 @@ func (x *Order) String() string {
 func (*Order) ProtoMessage() {}
 
 func (x *Order) ProtoReflect() protoreflect.Message {
-	mi := &file_brigade_orders_v1_orders_proto_msgTypes[5]
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -307,7 +387,7 @@ func (x *Order) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Order.ProtoReflect.Descriptor instead.
 func (*Order) Descriptor() ([]byte, []int) {
-	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{5}
+	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Order) GetId() string {
@@ -365,7 +445,7 @@ type OrderLine struct {
 
 func (x *OrderLine) Reset() {
 	*x = OrderLine{}
-	mi := &file_brigade_orders_v1_orders_proto_msgTypes[6]
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -377,7 +457,7 @@ func (x *OrderLine) String() string {
 func (*OrderLine) ProtoMessage() {}
 
 func (x *OrderLine) ProtoReflect() protoreflect.Message {
-	mi := &file_brigade_orders_v1_orders_proto_msgTypes[6]
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -390,7 +470,7 @@ func (x *OrderLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OrderLine.ProtoReflect.Descriptor instead.
 func (*OrderLine) Descriptor() ([]byte, []int) {
-	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{6}
+	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *OrderLine) GetMenuItemId() string {
@@ -431,7 +511,7 @@ type UnavailableItems struct {
 
 func (x *UnavailableItems) Reset() {
 	*x = UnavailableItems{}
-	mi := &file_brigade_orders_v1_orders_proto_msgTypes[7]
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -443,7 +523,7 @@ func (x *UnavailableItems) String() string {
 func (*UnavailableItems) ProtoMessage() {}
 
 func (x *UnavailableItems) ProtoReflect() protoreflect.Message {
-	mi := &file_brigade_orders_v1_orders_proto_msgTypes[7]
+	mi := &file_brigade_orders_v1_orders_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -456,7 +536,7 @@ func (x *UnavailableItems) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnavailableItems.ProtoReflect.Descriptor instead.
 func (*UnavailableItems) Descriptor() ([]byte, []int) {
-	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{7}
+	return file_brigade_orders_v1_orders_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *UnavailableItems) GetMenuItemIds() []string {
@@ -483,7 +563,10 @@ const file_brigade_orders_v1_orders_proto_rawDesc = "" +
 	"\x0fGetOrderRequest\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\"B\n" +
 	"\x10GetOrderResponse\x12.\n" +
-	"\x05order\x18\x01 \x01(\v2\x18.brigade.orders.v1.OrderR\x05order\"\xf3\x01\n" +
+	"\x05order\x18\x01 \x01(\v2\x18.brigade.orders.v1.OrderR\x05order\"\x13\n" +
+	"\x11ListOrdersRequest\"F\n" +
+	"\x12ListOrdersResponse\x120\n" +
+	"\x06orders\x18\x01 \x03(\v2\x18.brigade.orders.v1.OrderR\x06orders\"\xf3\x01\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
 	"\vcustomer_id\x18\x02 \x01(\tR\n" +
@@ -500,11 +583,14 @@ const file_brigade_orders_v1_orders_proto_rawDesc = "" +
 	"\x10unit_price_cents\x18\x03 \x01(\x03R\x0eunitPriceCents\x12\x1a\n" +
 	"\bquantity\x18\x04 \x01(\x03R\bquantity\"6\n" +
 	"\x10UnavailableItems\x12\"\n" +
-	"\rmenu_item_ids\x18\x01 \x03(\tR\vmenuItemIds2\xd3\x01\n" +
+	"\rmenu_item_ids\x18\x01 \x03(\tR\vmenuItemIds2\xba\x02\n" +
 	"\fOrderService\x12b\n" +
 	"\n" +
 	"PlaceOrder\x12$.brigade.orders.v1.PlaceOrderRequest\x1a%.brigade.orders.v1.PlaceOrderResponse\"\a\x8a\xb5\x18\x03\x12\x01\x01\x12_\n" +
 	"\bGetOrder\x12\".brigade.orders.v1.GetOrderRequest\x1a#.brigade.orders.v1.GetOrderResponse\"\n" +
+	"\x8a\xb5\x18\x03\x12\x01\x01\x90\x02\x01\x12e\n" +
+	"\n" +
+	"ListOrders\x12$.brigade.orders.v1.ListOrdersRequest\x1a%.brigade.orders.v1.ListOrdersResponse\"\n" +
 	"\x8a\xb5\x18\x03\x12\x01\x01\x90\x02\x01B\xcd\x01\n" +
 	"\x15com.brigade.orders.v1B\vOrdersProtoP\x01ZAgithub.com/Jpendy/brigade/internal/gen/brigade/orders/v1;ordersv1\xa2\x02\x03BOX\xaa\x02\x11Brigade.Orders.V1\xca\x02\x11Brigade\\Orders\\V1\xe2\x02\x1dBrigade\\Orders\\V1\\GPBMetadata\xea\x02\x13Brigade::Orders::V1b\x06proto3"
 
@@ -520,33 +606,38 @@ func file_brigade_orders_v1_orders_proto_rawDescGZIP() []byte {
 	return file_brigade_orders_v1_orders_proto_rawDescData
 }
 
-var file_brigade_orders_v1_orders_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_brigade_orders_v1_orders_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_brigade_orders_v1_orders_proto_goTypes = []any{
 	(*PlaceOrderRequest)(nil),     // 0: brigade.orders.v1.PlaceOrderRequest
 	(*PlaceOrderItem)(nil),        // 1: brigade.orders.v1.PlaceOrderItem
 	(*PlaceOrderResponse)(nil),    // 2: brigade.orders.v1.PlaceOrderResponse
 	(*GetOrderRequest)(nil),       // 3: brigade.orders.v1.GetOrderRequest
 	(*GetOrderResponse)(nil),      // 4: brigade.orders.v1.GetOrderResponse
-	(*Order)(nil),                 // 5: brigade.orders.v1.Order
-	(*OrderLine)(nil),             // 6: brigade.orders.v1.OrderLine
-	(*UnavailableItems)(nil),      // 7: brigade.orders.v1.UnavailableItems
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(*ListOrdersRequest)(nil),     // 5: brigade.orders.v1.ListOrdersRequest
+	(*ListOrdersResponse)(nil),    // 6: brigade.orders.v1.ListOrdersResponse
+	(*Order)(nil),                 // 7: brigade.orders.v1.Order
+	(*OrderLine)(nil),             // 8: brigade.orders.v1.OrderLine
+	(*UnavailableItems)(nil),      // 9: brigade.orders.v1.UnavailableItems
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
 }
 var file_brigade_orders_v1_orders_proto_depIdxs = []int32{
-	1, // 0: brigade.orders.v1.PlaceOrderRequest.items:type_name -> brigade.orders.v1.PlaceOrderItem
-	5, // 1: brigade.orders.v1.PlaceOrderResponse.order:type_name -> brigade.orders.v1.Order
-	5, // 2: brigade.orders.v1.GetOrderResponse.order:type_name -> brigade.orders.v1.Order
-	8, // 3: brigade.orders.v1.Order.created_at:type_name -> google.protobuf.Timestamp
-	6, // 4: brigade.orders.v1.Order.items:type_name -> brigade.orders.v1.OrderLine
-	0, // 5: brigade.orders.v1.OrderService.PlaceOrder:input_type -> brigade.orders.v1.PlaceOrderRequest
-	3, // 6: brigade.orders.v1.OrderService.GetOrder:input_type -> brigade.orders.v1.GetOrderRequest
-	2, // 7: brigade.orders.v1.OrderService.PlaceOrder:output_type -> brigade.orders.v1.PlaceOrderResponse
-	4, // 8: brigade.orders.v1.OrderService.GetOrder:output_type -> brigade.orders.v1.GetOrderResponse
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	1,  // 0: brigade.orders.v1.PlaceOrderRequest.items:type_name -> brigade.orders.v1.PlaceOrderItem
+	7,  // 1: brigade.orders.v1.PlaceOrderResponse.order:type_name -> brigade.orders.v1.Order
+	7,  // 2: brigade.orders.v1.GetOrderResponse.order:type_name -> brigade.orders.v1.Order
+	7,  // 3: brigade.orders.v1.ListOrdersResponse.orders:type_name -> brigade.orders.v1.Order
+	10, // 4: brigade.orders.v1.Order.created_at:type_name -> google.protobuf.Timestamp
+	8,  // 5: brigade.orders.v1.Order.items:type_name -> brigade.orders.v1.OrderLine
+	0,  // 6: brigade.orders.v1.OrderService.PlaceOrder:input_type -> brigade.orders.v1.PlaceOrderRequest
+	3,  // 7: brigade.orders.v1.OrderService.GetOrder:input_type -> brigade.orders.v1.GetOrderRequest
+	5,  // 8: brigade.orders.v1.OrderService.ListOrders:input_type -> brigade.orders.v1.ListOrdersRequest
+	2,  // 9: brigade.orders.v1.OrderService.PlaceOrder:output_type -> brigade.orders.v1.PlaceOrderResponse
+	4,  // 10: brigade.orders.v1.OrderService.GetOrder:output_type -> brigade.orders.v1.GetOrderResponse
+	6,  // 11: brigade.orders.v1.OrderService.ListOrders:output_type -> brigade.orders.v1.ListOrdersResponse
+	9,  // [9:12] is the sub-list for method output_type
+	6,  // [6:9] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_brigade_orders_v1_orders_proto_init() }
@@ -560,7 +651,7 @@ func file_brigade_orders_v1_orders_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_brigade_orders_v1_orders_proto_rawDesc), len(file_brigade_orders_v1_orders_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

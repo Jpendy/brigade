@@ -165,3 +165,36 @@ func (s *Service) Get(ctx context.Context, customerID uuid.UUID, orderID uuid.UU
 	}
 	return order, nil
 }
+
+// List returns the customer's newest 50 orders with their lines, newest first. No orders is an empty list, not an error.
+func (s *Service) List(ctx context.Context, customerID uuid.UUID) ([]Order, error) {
+	rows, err := s.queries.ListOrders(ctx, customerID)
+	if err != nil {
+		return nil, err
+	}
+	orders := []Order{}
+
+	positionByOrderID := make(map[uuid.UUID]int) // position in the orders slice
+	for _, row := range rows {
+		position, found := positionByOrderID[row.ID]
+		if !found {
+			position = len(orders) // where the append below puts it
+			positionByOrderID[row.ID] = position
+			orders = append(orders, Order{
+				ID:            row.ID,
+				CustomerID:    row.CustomerID,
+				RestaurantID:  row.RestaurantID,
+				SubtotalCents: row.SubtotalCents,
+				CreatedAt:     row.CreatedAt,
+			})
+		}
+		// Change the order inside the slice: items added to a copy of it would be lost.
+		orders[position].Items = append(orders[position].Items, Line{
+			MenuItemID:     row.MenuItemID,
+			Name:           row.Name,
+			UnitPriceCents: row.UnitPriceCents,
+			Quantity:       row.Quantity,
+		})
+	}
+	return orders, nil
+}

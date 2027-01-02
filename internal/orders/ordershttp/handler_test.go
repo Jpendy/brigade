@@ -208,6 +208,8 @@ func TestOrdersAPI(t *testing.T) {
 				_, err = get(t, unknownID)
 				wantCode(t, err, connect.CodeNotFound)
 			})
+
+			t.Run("ListOrders", func(t *testing.T) { testListOrders(t, svc, opt) })
 		})
 	}
 
@@ -223,12 +225,77 @@ func TestOrdersAPI(t *testing.T) {
 		client := ordersv1connect.NewOrderServiceClient(srv.Client(), srv.URL)
 		_, placeErr := client.PlaceOrder(t.Context(), connect.NewRequest(order(burgerID, line(fries, 1))))
 		_, getErr := client.GetOrder(t.Context(), connect.NewRequest(&ordersv1.GetOrderRequest{OrderId: unknownID}))
-		for _, err := range []error{placeErr, getErr} {
+		_, listErr := client.ListOrders(t.Context(), connect.NewRequest(&ordersv1.ListOrdersRequest{}))
+		for _, err := range []error{placeErr, getErr, listErr} {
 			var connectErr *connect.Error
 			if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInternal || connectErr.Message() != "internal error" {
 				t.Errorf("err = %v, want Internal with the bare message", err)
 			}
 		}
+	})
+}
+
+// testListOrders gives each case its own customer, so orders from other tests don't show up in the lists.
+func testListOrders(t *testing.T, service *orders.Service, opt connect.ClientOption) {
+	t.Helper()
+	newCustomer := func(t *testing.T) ordersv1connect.OrderServiceClient {
+		t.Helper()
+		srv := startServer(t, as(uuid.NewString(), service))
+		return ordersv1connect.NewOrderServiceClient(srv.Client(), srv.URL, opt)
+	}
+	place := func(t *testing.T, client ordersv1connect.OrderServiceClient, lines ...*ordersv1.PlaceOrderItem) *ordersv1.Order {
+		t.Helper()
+		res, err := client.PlaceOrder(t.Context(), connect.NewRequest(order(burgerID, lines...)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Msg.GetOrder()
+	}
+	list := func(t *testing.T, client ordersv1connect.OrderServiceClient) []*ordersv1.Order {
+		t.Helper()
+		res, err := client.ListOrders(t.Context(), connect.NewRequest(&ordersv1.ListOrdersRequest{}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.Msg.GetOrders()
+	}
+	// wantOrders compares every field of every order, its lines and their order included.
+	wantOrders := func(t *testing.T, got []*ordersv1.Order, want []*ordersv1.Order) {
+		t.Helper()
+		if len(got) != len(want) {
+			t.Fatalf("got %d orders, want %d", len(got), len(want))
+		}
+		for i := range want {
+			if !proto.Equal(got[i], want[i]) {
+				t.Errorf("order %d = %v, want %v", i, got[i], want[i])
+			}
+		}
+	}
+
+	t.Run("returns only the caller's orders, newest first, each with its own lines", func(t *testing.T) {
+		client, other := newCustomer(t), newCustomer(t)
+		first := place(t, client, line(fries, 1))
+		second := place(t, client, line(classicBurger, 1), line(fries, 2))
+		others := place(t, other, line(fries, 3))
+		third := place(t, client, line(fries, 4), line(classicBurger, 5))
+
+		wantOrders(t, list(t, client), []*ordersv1.Order{third, second, first})
+		wantOrders(t, list(t, other), []*ordersv1.Order{others})
+	})
+
+	t.Run("a customer with no orders gets an empty list", func(t *testing.T) {
+		wantOrders(t, list(t, newCustomer(t)), nil)
+	})
+
+	// Two lines each: a limit that counted lines, not orders, would return 25.
+	t.Run("returns the newest 50", func(t *testing.T) {
+		client := newCustomer(t)
+		var newestFirst []*ordersv1.Order
+		for range 51 {
+			placed := place(t, client, line(classicBurger, 1), line(fries, 1))
+			newestFirst = append([]*ordersv1.Order{placed}, newestFirst...)
+		}
+		wantOrders(t, list(t, client), newestFirst[:50])
 	})
 }
 
@@ -241,7 +308,8 @@ func TestNoCallerIsRefused(t *testing.T) {
 	client := ordersv1connect.NewOrderServiceClient(srv.Client(), srv.URL)
 	_, placeErr := client.PlaceOrder(t.Context(), connect.NewRequest(order(burgerID, line(fries, 1))))
 	_, getErr := client.GetOrder(t.Context(), connect.NewRequest(&ordersv1.GetOrderRequest{OrderId: unknownID}))
-	for _, err := range []error{placeErr, getErr} {
+	_, listErr := client.ListOrders(t.Context(), connect.NewRequest(&ordersv1.ListOrdersRequest{}))
+	for _, err := range []error{placeErr, getErr, listErr} {
 		// The message tells a refusal from a crash on the nil service, which the client also sees as Internal.
 		var connectErr *connect.Error
 		if !errors.As(err, &connectErr) || connectErr.Code() != connect.CodeInternal || connectErr.Message() != "internal error" {

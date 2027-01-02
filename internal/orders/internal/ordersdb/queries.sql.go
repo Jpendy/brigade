@@ -124,3 +124,68 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderID uuid.UUID) ([]List
 	}
 	return items, nil
 }
+
+const listOrders = `-- name: ListOrders :many
+SELECT
+    newest.id,
+    newest.customer_id,
+    newest.restaurant_id,
+    newest.subtotal_cents,
+    newest.created_at,
+    items.menu_item_id,
+    items.name,
+    items.unit_price_cents,
+    items.quantity
+FROM (
+    SELECT id, customer_id, restaurant_id, subtotal_cents, created_at
+    FROM orders.orders
+    WHERE customer_id = $1
+    ORDER BY id DESC
+    LIMIT 50
+) AS newest
+JOIN orders.order_items AS items ON items.order_id = newest.id
+ORDER BY newest.id DESC, items.id
+`
+
+type ListOrdersRow struct {
+	ID             uuid.UUID
+	CustomerID     uuid.UUID
+	RestaurantID   uuid.UUID
+	SubtotalCents  int64
+	CreatedAt      time.Time
+	MenuItemID     uuid.UUID
+	Name           string
+	UnitPriceCents int64
+	Quantity       int64
+}
+
+// The limit is inside the subquery so that it counts orders, not their lines.
+func (q *Queries) ListOrders(ctx context.Context, customerID uuid.UUID) ([]ListOrdersRow, error) {
+	rows, err := q.db.Query(ctx, listOrders, customerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOrdersRow
+	for rows.Next() {
+		var i ListOrdersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.CustomerID,
+			&i.RestaurantID,
+			&i.SubtotalCents,
+			&i.CreatedAt,
+			&i.MenuItemID,
+			&i.Name,
+			&i.UnitPriceCents,
+			&i.Quantity,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

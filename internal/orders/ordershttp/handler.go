@@ -81,6 +81,23 @@ func (h *handler) GetOrder(
 	return connect.NewResponse(&ordersv1.GetOrderResponse{Order: toOrder(order)}), nil
 }
 
+func (h *handler) ListOrders(ctx context.Context, _ *connect.Request[ordersv1.ListOrdersRequest],
+) (*connect.Response[ordersv1.ListOrdersResponse], error) {
+	caller, err := auth.CallerFrom(ctx)
+	if err != nil {
+		return nil, connecterr.Internal(ctx, err)
+	}
+	customerOrders, err := h.orders.List(ctx, caller.ID)
+	if err != nil {
+		return nil, connectError(ctx, err)
+	}
+	protoOrders := make([]*ordersv1.Order, 0, len(customerOrders))
+	for _, order := range customerOrders {
+		protoOrders = append(protoOrders, toOrder(order))
+	}
+	return connect.NewResponse(&ordersv1.ListOrdersResponse{Orders: protoOrders}), nil
+}
+
 // toPlaceOrder checks the request's shape and converts it to the service's input type, for the customer
 // the access token names. Whether the restaurant can sell the items is the service's call.
 func toPlaceOrder(customer uuid.UUID, req *ordersv1.PlaceOrderRequest) (orders.PlaceOrder, error) {
